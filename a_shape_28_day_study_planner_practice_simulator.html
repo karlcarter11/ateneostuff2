@@ -1,0 +1,2966 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A-SHAPE 28-Day Study Planner & Practice Simulator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            ateneo: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#0033a0',
+              900: '#00226b',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom subtle animations and scrollbar styling */
+    @keyframes popCheck {
+      0% { transform: scale(0.85); }
+      50% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popCheck 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .timer-urgent {
+      animation: pulseRing 1s infinite;
+    }
+    .svg-option-card svg, .svg-prompt-box svg {
+      display: block;
+      margin: 0 auto;
+    }
+    /* Custom print styles for clean printable schedule export */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .print-card { break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-ateneo-800 selection:text-white">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation & Hero Header -->
+  <header class="bg-gradient-to-br from-ateneo-900 via-ateneo-800 to-ateneo-700 text-white shadow-lg border-b border-ateneo-700/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <!-- Top Utility Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/15">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-400 text-ateneo-900 font-extrabold flex items-center justify-center shadow-md text-lg tracking-tight">
+            A
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">A-SHAPE Study Planner & Simulator</h1>
+              <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                SY 2027–2028
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-blue-100/90 mt-0.5">
+              Countdown to Saturday, January 9, 2027 • Ateneo de Manila SHS
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="flex items-center gap-2 no-print">
+          <button id="openGuideBtn" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs sm:text-sm font-medium flex items-center gap-1.5 border border-white/15">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Exam Guide & Checklist</span>
+          </button>
+
+          <button id="exportBtn" title="Export JSON or Print" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs sm:text-sm font-medium flex items-center gap-1.5 border border-white/15">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span class="hidden md:inline">Export</span>
+          </button>
+
+          <button id="darkModeToggle" aria-label="Toggle Dark Mode" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/15">
+            <svg id="sunIcon" class="w-4 h-4 hidden text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg id="moonIcon" class="w-4 h-4 text-blue-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Countdown & Progress Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5 items-center">
+        <!-- Live Countdown Block -->
+        <div class="lg:col-span-7 bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:p-5 border border-white/15">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+              Live Exam Countdown
+            </span>
+            <!-- Session Selector Toggle -->
+            <div class="inline-flex rounded-xl bg-ateneo-900/80 p-1 border border-white/10 text-xs">
+              <button id="sessionMorningBtn" class="px-2.5 py-1 rounded-lg font-semibold bg-amber-400 text-ateneo-950 transition">
+                Morning (7:30 AM)
+              </button>
+              <button id="sessionAfternoonBtn" class="px-2.5 py-1 rounded-lg font-medium text-blue-100 hover:text-white transition">
+                Afternoon (1:00 PM)
+              </button>
+            </div>
+          </div>
+
+          <!-- Digits -->
+          <div class="grid grid-cols-4 gap-2 sm:gap-3 text-center">
+            <div class="bg-ateneo-950/60 rounded-xl py-2.5 px-2 border border-white/10">
+              <div id="cdDays" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-white">--</div>
+              <div class="text-[11px] uppercase tracking-wider text-blue-200 mt-0.5">Days</div>
+            </div>
+            <div class="bg-ateneo-950/60 rounded-xl py-2.5 px-2 border border-white/10">
+              <div id="cdHours" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-white">--</div>
+              <div class="text-[11px] uppercase tracking-wider text-blue-200 mt-0.5">Hours</div>
+            </div>
+            <div class="bg-ateneo-950/60 rounded-xl py-2.5 px-2 border border-white/10">
+              <div id="cdMinutes" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-white">--</div>
+              <div class="text-[11px] uppercase tracking-wider text-blue-200 mt-0.5">Minutes</div>
+            </div>
+            <div class="bg-ateneo-950/60 rounded-xl py-2.5 px-2 border border-white/10">
+              <div id="cdSeconds" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-amber-300">--</div>
+              <div class="text-[11px] uppercase tracking-wider text-blue-200 mt-0.5">Seconds</div>
+            </div>
+          </div>
+
+          <p id="sessionTipText" class="text-xs text-blue-100/90 mt-3 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Morning Session Tip: Take Mock Exams #1 & #2 at 7:30 AM so your brain peaks at test hour.</span>
+          </p>
+        </div>
+
+        <!-- Overall Progress Card -->
+        <div class="lg:col-span-5 bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:p-5 border border-white/15 flex flex-col justify-between h-full">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-blue-200">28-Day Completion</span>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="completedCountText" class="text-3xl font-extrabold text-white">0 / 28</span>
+                <span class="text-sm text-blue-200">days done</span>
+              </div>
+            </div>
+            <span id="completedPercentBadge" class="px-3 py-1 rounded-xl bg-amber-400 text-ateneo-950 font-extrabold text-sm">
+              0%
+            </span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full bg-ateneo-950/70 rounded-full h-3 my-3.5 overflow-hidden border border-white/10">
+            <div id="overallProgressBar" class="bg-gradient-to-r from-amber-400 to-amber-300 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-blue-100">
+            <span>Study Hours: <strong id="hoursLoggedText" class="text-white">0.0</strong> / <span id="hoursPlannedText">29.5</span> hrs</span>
+            <button id="resetProgressBtn" class="text-blue-200 hover:text-amber-300 underline underline-offset-2 transition no-print">
+              Reset Progress
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Top Tabs Navigation (Mobile & Desktop) -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6 no-print">
+      <div class="inline-flex flex-wrap p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-900 border border-slate-300/60 dark:border-slate-800 gap-1">
+        <button id="tabScheduleBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 text-ateneo-800 dark:text-white shadow-sm transition">
+          28-Day Schedule
+        </button>
+        <button id="tabQuizBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5">
+          <span>Practice Quiz & Mock Simulator</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-amber-400 text-ateneo-950">36 Qs</span>
+        </button>
+        <button id="tabGuideBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+          Exam Cheat Sheet & Checklist
+        </button>
+      </div>
+
+      <!-- Quick Mobile Toggle for Stopwatch -->
+      <button id="toggleTimerMobileBtn" class="lg:hidden px-3.5 py-2 rounded-xl bg-ateneo-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+        <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>Pacing Timer</span>
+      </button>
+    </div>
+
+    <!-- VIEW 1: 28-DAY SCHEDULE + STICKY STOPWATCH -->
+    <div id="scheduleView" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left Column (8 cols): Filters & Day Cards -->
+      <div class="lg:col-span-8 space-y-4">
+        <!-- Search & Filter Bar -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-3 no-print">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <!-- Search Input -->
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input id="searchInput" type="text" placeholder="Search topic, date (e.g., Dec 19, Algebra, Geometry, Mock)..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-ateneo-600 transition" />
+            </div>
+            <!-- Expand/Collapse All Notes -->
+            <button id="toggleAllNotesBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shrink-0">
+              Expand All Notes
+            </button>
+          </div>
+
+          <!-- Filter Pills -->
+          <div id="filterPills" class="flex flex-wrap gap-1.5 pt-1">
+            <!-- Populated dynamically via JS with live counts -->
+          </div>
+        </div>
+
+        <!-- Schedule List Container -->
+        <div id="scheduleContainer" class="space-y-3">
+          <!-- Day cards injected here -->
+        </div>
+      </div>
+
+      <!-- Right Column (4 cols): Sticky A-SHAPE Pacing Timer & Speed Calculator -->
+      <aside id="timerSidebar" class="lg:col-span-4 lg:sticky lg:top-6 space-y-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-md border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-ateneo-100 dark:bg-ateneo-900/60 text-ateneo-800 dark:text-blue-300 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </span>
+              <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">A-SHAPE Pacing Timer</h2>
+                <p id="activeTimerLabel" class="text-xs text-slate-500 dark:text-slate-400">45m Daily Study Block</p>
+              </div>
+            </div>
+            <!-- Mode Switcher: Countdown vs Stopwatch -->
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-semibold">
+              <button id="modeCountdownBtn" class="px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-ateneo-800 dark:text-white shadow-sm">Timer</button>
+              <button id="modeStopwatchBtn" class="px-2 py-1 rounded-md text-slate-500 dark:text-slate-400">Stopwatch</button>
+            </div>
+          </div>
+
+          <!-- Digital Readout -->
+          <div class="bg-slate-900 dark:bg-slate-950 rounded-2xl p-4 text-center my-3 border border-slate-800 relative overflow-hidden">
+            <div id="timerDisplay" class="text-4xl sm:text-5xl font-extrabold font-mono tracking-wider text-white tabular-nums">
+              45:00
+            </div>
+            <div class="flex items-center justify-center gap-3 mt-2 text-xs text-slate-400">
+              <span id="timerStatusText">Ready to drill</span>
+              <span>•</span>
+              <button id="soundToggleBtn" class="text-amber-400 hover:underline flex items-center gap-1">
+                <span id="soundStatusLabel">Chime: ON</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Primary Controls -->
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <button id="timerStartPauseBtn" class="col-span-2 py-2.5 px-4 rounded-xl bg-ateneo-800 hover:bg-ateneo-700 active:scale-95 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+              <span>Start</span>
+            </button>
+            <button id="timerResetBtn" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-semibold text-sm transition">
+              Reset
+            </button>
+          </div>
+
+          <!-- Preset Quick-Timers -->
+          <div class="space-y-1.5 mb-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">A-SHAPE Speed Presets</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-seconds="90" data-label="90s Math Skip Limit" class="preset-btn text-left p-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-900/40 border border-amber-200/80 dark:border-amber-800/50 transition">
+                <div class="text-xs font-bold text-amber-800 dark:text-amber-300">90s Math Limit</div>
+                <div class="text-[11px] text-amber-700/80 dark:text-amber-400/80">1:30 per item</div>
+              </button>
+              <button data-seconds="900" data-label="15m Abstract Sprint (50 items)" class="preset-btn text-left p-2 rounded-xl bg-purple-50/80 dark:bg-purple-950/30 hover:bg-purple-100 dark:hover:bg-purple-900/40 border border-purple-200/80 dark:border-purple-800/50 transition">
+                <div class="text-xs font-bold text-purple-800 dark:text-purple-300">15m Abstract Sprint</div>
+                <div class="text-[11px] text-purple-700/80 dark:text-purple-400/80">18s/item target</div>
+              </button>
+              <button data-seconds="1800" data-label="30m English Speed Set" class="preset-btn text-left p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 border border-emerald-200/80 dark:border-emerald-800/50 transition">
+                <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">30m English Speed</div>
+                <div class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">50 items drill</div>
+              </button>
+              <button data-seconds="2700" data-label="45m Daily Study Block" class="preset-btn text-left p-2 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200/80 dark:border-blue-800/50 transition">
+                <div class="text-xs font-bold text-ateneo-800 dark:text-blue-300">45m Daily Block</div>
+                <div class="text-[11px] text-ateneo-700/80 dark:text-blue-400/80">Standard weekday</div>
+              </button>
+            </div>
+
+            <!-- Custom Minutes Input -->
+            <div class="flex items-center gap-1.5 pt-1">
+              <input id="customMinutesInput" type="number" min="1" max="180" placeholder="Custom mins"
+                class="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-ateneo-600" />
+              <button id="setCustomTimerBtn" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold shrink-0 transition">
+                Set
+              </button>
+            </div>
+          </div>
+
+          <!-- Lap / Item Speed Tracker -->
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Speed-Per-Item Tracker</span>
+              <button id="resetItemsBtn" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">Clear</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mb-2.5">
+              <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-800 text-center">
+                <div id="itemsSolvedCount" class="text-xl font-extrabold text-ateneo-800 dark:text-blue-400 tabular-nums">0</div>
+                <div class="text-[11px] text-slate-500">Questions Solved</div>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-800 text-center">
+                <div id="avgSecPerItem" class="text-xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">--</div>
+                <div class="text-[11px] text-slate-500">Avg Sec / Item</div>
+              </div>
+            </div>
+            <button id="logItemBtn" class="w-full py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-ateneo-950 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>+1 Question Solved (Lap)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Daily Formula Card -->
+        <div class="bg-gradient-to-br from-ateneo-800 to-ateneo-900 text-white rounded-2xl p-4 shadow-sm border border-ateneo-700">
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1.5">Daily 45-Min Formula</div>
+          <ul class="text-xs space-y-1.5 text-blue-100">
+            <li class="flex items-start gap-2">
+              <span class="font-bold text-amber-300">10m:</span>
+              <span>Abstract/Logic warm-up (15–20 items timed).</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="font-bold text-amber-300">25m:</span>
+              <span>Core Math or English set without checking keys.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="font-bold text-amber-300">10m:</span>
+              <span>Log every mistake in that day's Error Log below.</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- VIEW 1.5: PRACTICE QUIZ & MOCK SIMULATOR -->
+    <div id="quizView" class="hidden space-y-6">
+      <!-- Mode Selection Lobby -->
+      <div id="quizLobby" class="space-y-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-ateneo-100 dark:bg-ateneo-900/60 text-ateneo-800 dark:text-blue-300 text-xs font-bold mb-2">
+                A-SHAPE Calibration Bank • EdgePrep-Style Trap Distractors
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Practice Quiz & Timed Drill Simulator</h2>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-3xl">
+                Questions are engineered with realistic Grade 7–10 distractors (dropped negative signs, 30-60-90 mixups, false additive patterns, subtle grammar traps, and multi-rule visual matrices). Answer keys are shuffled every session.
+              </p>
+            </div>
+
+            <!-- Strict Timer vs Untimed Toggle -->
+            <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-950 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shrink-0 self-start">
+              <button id="quizStrictTimerBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-ateneo-800 text-white shadow-sm transition">
+                Strict Exam Timer
+              </button>
+              <button id="quizUntimedBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                Untimed Practice
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Drill Mode Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-5">
+            <!-- Mode A: Mini Diagnostic -->
+            <div class="rounded-2xl p-5 bg-gradient-to-br from-amber-50/90 to-white dark:from-amber-950/30 dark:to-slate-950 border border-amber-300/80 dark:border-amber-800/60 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-ateneo-950 text-xs font-extrabold">Recommended Baseline</span>
+                  <span class="text-xs font-bold text-amber-800 dark:text-amber-300">15 Qs • 12 Mins</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Mode A: A-SHAPE Mini Diagnostic</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5">
+                  Balanced 15-item simulation (5 Math, 5 English, 5 Abstract/Numerical) testing endurance, section switching, and 48s/item average pacing.
+                </p>
+              </div>
+              <button data-quiz-mode="diagnostic" class="start-quiz-btn mt-4 w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-ateneo-950 font-extrabold text-sm shadow-sm transition">
+                Start Mini Diagnostic (12:00)
+              </button>
+            </div>
+
+            <!-- Mode B: Math Proficiency -->
+            <div class="rounded-2xl p-5 bg-gradient-to-br from-blue-50/80 to-white dark:from-blue-950/30 dark:to-slate-950 border border-blue-200 dark:border-blue-900/60 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-ateneo-800 text-white text-xs font-bold">Mathematics</span>
+                  <span class="text-xs font-bold text-ateneo-800 dark:text-blue-300">12 Qs • 18 Mins (90s/item)</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Mode B: Math Proficiency Drill</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5">
+                  Quadratic/rational inequalities, factoring, radicals, circle chords/angles, 30-60-90 triangles, work/mixture word problems, and sequences.
+                </p>
+              </div>
+              <button data-quiz-mode="math" class="start-quiz-btn mt-4 w-full py-2.5 px-4 rounded-xl bg-ateneo-800 hover:bg-ateneo-700 active:scale-95 text-white font-bold text-sm shadow-sm transition">
+                Start Math Drill (18:00)
+              </button>
+            </div>
+
+            <!-- Mode C: English Proficiency & Reading -->
+            <div class="rounded-2xl p-5 bg-gradient-to-br from-emerald-50/80 to-white dark:from-emerald-950/30 dark:to-slate-950 border border-emerald-200 dark:border-emerald-900/60 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">English & Reading</span>
+                  <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">12 Qs • 10 Mins (50s/item)</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Mode C: English Proficiency & Reading</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5">
+                  Intervening SVA traps, dangling modifiers, parallelism, academic diction/idioms, nuanced vocabulary, verbal analogies, and dense inference reading.
+                </p>
+              </div>
+              <button data-quiz-mode="english" class="start-quiz-btn mt-4 w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white font-bold text-sm shadow-sm transition">
+                Start English Drill (10:00)
+              </button>
+            </div>
+
+            <!-- Mode D: Abstract & Numerical Reasoning -->
+            <div class="rounded-2xl p-5 bg-gradient-to-br from-purple-50/80 to-white dark:from-purple-950/30 dark:to-slate-950 border border-purple-200 dark:border-purple-900/60 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-purple-700 text-white text-xs font-bold">Abstract & Logic</span>
+                  <span class="text-xs font-bold text-purple-800 dark:text-purple-300">12 Qs • 5 Mins (25s/item)</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Mode D: Abstract & Numerical Sprint</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5">
+                  6 multi-rule SVG visual matrices/sequences + 6 EdgePrep-style number series and custom operator puzzles designed to punish naive guessing.
+                </p>
+              </div>
+              <button data-quiz-mode="abstract" class="start-quiz-btn mt-4 w-full py-2.5 px-4 rounded-xl bg-purple-700 hover:bg-purple-600 active:scale-95 text-white font-bold text-sm shadow-sm transition">
+                Start Abstract Sprint (05:00)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Quiz Attempts History -->
+        <div id="quizHistoryCard" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Recent Simulator Scores</h3>
+            <button id="clearQuizHistoryBtn" class="text-xs text-slate-400 hover:text-rose-500 transition">Clear History</button>
+          </div>
+          <div id="quizHistoryList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Active Quiz Runner -->
+      <div id="quizActiveScreen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Main Question Card (8 cols) -->
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200/80 dark:border-slate-800 space-y-5">
+          <!-- Top Meta Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+              <span id="quizQuestionCounter" class="px-3 py-1 rounded-xl bg-ateneo-800 text-white text-xs font-extrabold">
+                Question 1 of 12
+              </span>
+              <span id="quizSubtopicBadge" class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">
+                Algebra • Inequalities
+              </span>
+            </div>
+
+            <button id="flagQuestionBtn" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+              <span id="flagQuestionLabel">Flag for Review</span>
+            </button>
+          </div>
+
+          <!-- Optional Reading Passage Box -->
+          <div id="quizPassageBox" class="hidden rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+          </div>
+
+          <!-- Question Prompt -->
+          <div id="quizQuestionPrompt" class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-relaxed">
+          </div>
+
+          <!-- Optional SVG Visual Prompt -->
+          <div id="quizSvgPromptContainer" class="hidden svg-prompt-box rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+          </div>
+
+          <!-- Answer Choices (Text or SVG Grid) -->
+          <div id="quizOptionsContainer" class="space-y-2.5">
+          </div>
+
+          <!-- Navigation Footer -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <button id="prevQuestionBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition disabled:opacity-40">
+              ← Previous
+            </button>
+
+            <div class="flex items-center gap-2">
+              <button id="nextQuestionBtn" type="button" class="px-5 py-2.5 rounded-xl bg-ateneo-800 hover:bg-ateneo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                Next Question →
+              </button>
+              <button id="submitQuizBtn" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+                Submit & Grade
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz Sidebar: Countdown & Palette Navigator (4 cols) -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-6 space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-md border border-slate-200/80 dark:border-slate-800 space-y-4">
+            <div class="flex items-center justify-between">
+              <span id="quizModeTitle" class="text-xs font-extrabold uppercase tracking-wider text-ateneo-800 dark:text-blue-300">
+                Math Proficiency Drill
+              </span>
+              <button id="quitQuizBtn" type="button" class="text-xs text-slate-400 hover:text-rose-500 font-semibold transition">
+                Exit Drill
+              </button>
+            </div>
+
+            <!-- Quiz Clock -->
+            <div class="bg-slate-900 dark:bg-slate-950 rounded-2xl p-4 text-center border border-slate-800">
+              <div id="quizTimerDisplay" class="text-3xl sm:text-4xl font-extrabold font-mono text-white tabular-nums">
+                18:00
+              </div>
+              <div id="quizTimerSubtext" class="text-[11px] text-slate-400 mt-1">
+                Target Pace: 90s / item
+              </div>
+            </div>
+
+            <!-- Question Palette -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-bold text-slate-700 dark:text-slate-200">Question Navigator</span>
+                <span id="quizAnsweredSummary" class="text-slate-500">0 / 12 answered</span>
+              </div>
+              <div id="quizPaletteGrid" class="grid grid-cols-6 gap-1.5">
+              </div>
+              <div class="flex flex-wrap items-center gap-3 mt-3 text-[11px] text-slate-500">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-ateneo-800 inline-block"></span> Current</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Answered</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> Flagged</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Post-Quiz Diagnostic Results Screen -->
+      <div id="quizResultsScreen" class="hidden space-y-6">
+        <!-- Summary Metrics Banner -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200/80 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-ateneo-700 dark:text-blue-400">Diagnostic Performance Report</span>
+              <h2 id="resModeHeading" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+                A-SHAPE Mini Diagnostic Results
+              </h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="sendMissedToNotesBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-ateneo-950 font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                <span>Send Missed Topics to Study Notes</span>
+              </button>
+              <button id="backToQuizLobbyBtn" type="button" class="px-4 py-2 rounded-xl bg-ateneo-800 hover:bg-ateneo-700 text-white font-semibold text-xs sm:text-sm transition">
+                Choose Another Drill
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-5">
+            <div class="rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+              <div class="text-xs text-slate-500">Raw Score</div>
+              <div id="resScoreValue" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">0 / 12</div>
+              <div id="resAccuracyBadge" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1">0% Accuracy</div>
+            </div>
+
+            <div class="rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+              <div class="text-xs text-slate-500">Your Actual Pace</div>
+              <div id="resActualPace" class="text-2xl sm:text-3xl font-extrabold text-ateneo-800 dark:text-blue-400 mt-1">--s</div>
+              <div id="resPaceVerdict" class="text-xs font-semibold mt-1">Target: --s / item</div>
+            </div>
+
+            <div class="rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+              <div class="text-xs text-slate-500">Total Time Used</div>
+              <div id="resTotalTime" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">00:00</div>
+              <div class="text-xs text-slate-500 mt-1">Section lock simulation</div>
+            </div>
+
+            <div class="rounded-2xl p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+              <div class="text-xs text-slate-500">Unanswered Items</div>
+              <div id="resUnansweredCount" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">0</div>
+              <div class="text-xs text-slate-500 mt-1">Remember: Never leave blanks!</div>
+            </div>
+          </div>
+
+          <!-- Subtopic Breakdown Bars -->
+          <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800">
+            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mb-3">Subtopic Mastery Breakdown</h3>
+            <div id="resSubtopicBreakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Solution & Trap Analysis -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Step-by-Step Explanations & Distractor Traps</h3>
+            <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-900 p-1 text-xs font-semibold">
+              <button id="reviewFilterAllBtn" class="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-ateneo-800 dark:text-white shadow-sm">All Items</button>
+              <button id="reviewFilterMissedBtn" class="px-3 py-1 rounded-lg text-slate-600 dark:text-slate-400">Missed / Blank Only</button>
+            </div>
+          </div>
+          <div id="resExplanationsList" class="space-y-4"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: EXAM-DAY & PACING CHEAT SHEET + CHECKLIST -->
+    <div id="guideView" class="hidden space-y-6">
+      <!-- Top Golden Rules Banner -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-l-4 border-amber-400 shadow-sm border border-slate-200/80 dark:border-slate-800">
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Rule #1 • Pacing</div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white mb-1.5">The 90-Second Skip Rule</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            If a Math word problem takes more than <strong>60–90 seconds</strong>, stop calculating. Eliminate impossible choices, shade your best guess, mark the booklet, and move on.
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-l-4 border-emerald-500 shadow-sm border border-slate-200/80 dark:border-slate-800">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">Rule #2 • Scoring</div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white mb-1.5">No Right-Minus-Wrong</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Ateneo entrance exams do <strong>not</strong> deduct points for wrong answers. Never leave a single bubble blank—when 1 minute remains, shade a consistent letter for remaining items.
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-l-4 border-ateneo-700 shadow-sm border border-slate-200/80 dark:border-slate-800">
+          <div class="text-xs font-bold uppercase tracking-wider text-ateneo-700 dark:text-blue-400 mb-1">Rule #3 • Discipline</div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white mb-1.5">Strict Section Locks</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            You can only work on the active subtest during its allotted time. Flipping ahead or returning to an earlier section is strictly prohibited by proctors.
+          </p>
+        </div>
+      </div>
+
+      <!-- Subtest Breakdown Cards -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white mb-1">A-SHAPE Subtest Coverage Breakdown</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4">Note: Unlike other SHS exams, A-SHAPE has no separate Science subtest—focus heavily on Math speed, English precision, and Abstract patterns.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Math -->
+          <div class="rounded-2xl p-4 bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-lg bg-ateneo-800 text-white text-xs font-bold">2 Subtests</span>
+              <span class="text-xs font-semibold text-ateneo-800 dark:text-blue-300">High STEM Weight</span>
+            </div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-base mb-2">Mathematics (General & Proficiency)</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+              <li>Grades 7–10 Algebra: linear/quadratic equations, inequalities, factoring, rational expressions.</li>
+              <li>Geometry: similar triangles, 30-60-90 & 45-45-90 right triangles, circles, area/perimeter.</li>
+              <li>Word problems (rate, work, age, mixture) & basic Statistics/Probability.</li>
+              <li><strong>Hack:</strong> Plug in answer choices (backsolving) and estimate to save 30+ seconds.</li>
+            </ul>
+          </div>
+
+          <!-- English -->
+          <div class="rounded-2xl p-4 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">Verbal & Reading</span>
+              <span class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Endurance Test</span>
+            </div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-base mb-2">English Proficiency & Reading</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+              <li>Reading Comprehension: long passages testing inference, main idea, and author's tone.</li>
+              <li>Language Proficiency: subject-verb agreement, misplaced modifiers, parallelism, prepositions.</li>
+              <li>Vocabulary (context clues), common English idioms, and Verbal Analogies.</li>
+              <li><strong>Hack:</strong> Read the questions <em>first</em> before scanning long passages.</li>
+            </ul>
+          </div>
+
+          <!-- Abstract -->
+          <div class="rounded-2xl p-4 bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200/80 dark:border-purple-900/60">
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-lg bg-purple-700 text-white text-xs font-bold">12–20s / Item</span>
+              <span class="text-xs font-semibold text-purple-800 dark:text-purple-300">Fastest Section</span>
+            </div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-base mb-2">Abstract & Logical Reasoning</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+              <li>Shape rotations (clockwise/counterclockwise), reflections, and shading progressions.</li>
+              <li>Figure sequences, matrix pattern completion, and spatial relationships.</li>
+              <li>Logical Reasoning: Venn diagrams, syllogisms, and deductive conclusions.</li>
+              <li><strong>Hack:</strong> Track one element at a time (e.g., corner dot rotation) to eliminate 3 choices fast.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Jan 9 Test Day Checklist -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Saturday, January 9 Test-Day Bag Checklist</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pack everything on Friday night (Jan 8) and arrive at Ateneo Katipunan at least 45 minutes early.</p>
+          </div>
+          <span id="checklistCounter" class="px-3 py-1 rounded-xl bg-ateneo-100 dark:bg-ateneo-900/60 text-ateneo-800 dark:text-blue-300 font-bold text-xs">
+            0 / 7 Ready
+          </span>
+        </div>
+
+        <div id="examChecklistContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Checklist items injected via JS -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Export Study Progress</h3>
+        <button id="closeExportModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4">
+        Save a backup of your completed days and personal error logs, or print a clean copy of your 28-day schedule.
+      </p>
+      <div class="space-y-2.5">
+        <button id="downloadJsonBtn" class="w-full py-2.5 px-4 rounded-xl bg-ateneo-800 hover:bg-ateneo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Download Backup (.JSON)</span>
+        </button>
+        <button id="copySummaryBtn" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          <span>Copy Progress Summary to Clipboard</span>
+        </button>
+        <button id="printScheduleBtn" class="w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-ateneo-950 font-bold text-sm flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>Print / Save as PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal (Custom UI instead of window.confirm) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mb-2">Reset All Study Progress?</h3>
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-5">
+        This will uncheck all 28 days, clear your saved error logs, and reset your test-day checklist. This action cannot be undone.
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelResetBtn" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-200 transition">
+          Cancel
+        </button>
+        <button id="confirmResetBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">
+          Yes, Reset Everything
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * A-SHAPE 28-DAY STUDY PLANNER & COUNTDOWN TRACKER
+     * Self-contained client-side application with localStorage persistence & Web Audio chime.
+     */
+
+    // 1. MASTER 28-DAY SCHEDULE DATA (Dec 12, 2026 – Jan 9, 2027)
+    const STUDY_PLAN = [
+      { id: 1, date: "Dec 12", day: "Sat", focus: "Diagnostic", category: "mock", task: "Take a timed diagnostic test (Math, English, Abstract) to get your baseline.", timeLabel: "2.0 hrs", hours: 2.0, minutes: 120 },
+      { id: 2, date: "Dec 13", day: "Sun", focus: "Error Audit", category: "mock", task: "Check diagnostic results; list your top 3 weakest topics in Math and English.", timeLabel: "1.5 hrs", hours: 1.5, minutes: 90 },
+      { id: 3, date: "Dec 14", day: "Mon", focus: "Algebra I", category: "math", task: "Linear equations, inequalities, and systems of equations (speed solving).", timeLabel: "45 mins", hours: 0.75, minutes: 45 },
+      { id: 4, date: "Dec 15", day: "Tue", focus: "English I", category: "english", task: "Grammar & Sentence Correction (subject-verb agreement, misplaced modifiers).", timeLabel: "45 mins", hours: 0.75, minutes: 45 },
+      { id: 5, date: "Dec 16", day: "Wed", focus: "Algebra II", category: "math", task: "Factoring polynomials, quadratic equations, and rational expressions.", timeLabel: "45 mins", hours: 0.75, minutes: 45 },
+      { id: 6, date: "Dec 17", day: "Thu", focus: "Abstract I", category: "abstract", task: "Timed drill: shape rotations, reflections, and pattern sequences (40 items).", timeLabel: "30 mins", hours: 0.5, minutes: 30 },
+      { id: 7, date: "Dec 18", day: "Fri", focus: "Reading I", category: "english", task: "Short Reading Comprehension passages (practice reading questions first).", timeLabel: "45 mins", hours: 0.75, minutes: 45 },
+      { id: 8, date: "Dec 19", day: "Sat", focus: "Mock Exam #1", category: "mock", task: "Full-length timed mock exam (simulate exact session conditions).", timeLabel: "2.5 hrs", hours: 2.5, minutes: 150 },
+      { id: 9, date: "Dec 20", day: "Sun", focus: "Review #1", category: "mock", task: "Review every missed item from Mock #1; drill weak Algebra concepts.", timeLabel: "1.5 hrs", hours: 1.5, minutes: 90 },
+      { id: 10, date: "Dec 21", day: "Mon", focus: "Geometry I", category: "math", task: "Triangles: Pythagorean theorem, similar triangles, 30-60-90 & 45-45-90 rules.", timeLabel: "1.0 hr", hours: 1.0, minutes: 60 },
+      { id: 11, date: "Dec 22", day: "Tue", focus: "Vocabulary", category: "english", task: "Context clues, synonyms/antonyms, and common English idioms.", timeLabel: "1.0 hr", hours: 1.0, minutes: 60 },
+      { id: 12, date: "Dec 23", day: "Wed", focus: "Geometry II", category: "math", task: "Circles (chords, tangents, arcs), area, perimeter, and coordinate geometry.", timeLabel: "1.0 hr", hours: 1.0, minutes: 60 },
+      { id: 13, date: "Dec 24", day: "Thu", focus: "Light Drill", category: "abstract", task: "20-minute Abstract Reasoning & Verbal Analogies sprint before Christmas Eve.", timeLabel: "30 mins", hours: 0.5, minutes: 30 },
+      { id: 14, date: "Dec 25", day: "Fri", focus: "Rest Day", category: "rest", task: "Christmas Day — full break, zero studying.", timeLabel: "Rest", hours: 0, minutes: 15 },
+      { id: 15, date: "Dec 26", day: "Sat", focus: "Word Problems", category: "math", task: "Rate, work, age, mixture, and percentage word problems (focus on setup speed).", timeLabel: "1.5 hrs", hours: 1.5, minutes: 90 },
+      { id: 16, date: "Dec 27", day: "Sun", focus: "Reading II", category: "english", task: "Long Reading Comprehension passages (inference, author's tone, main idea).", timeLabel: "1.5 hrs", hours: 1.5, minutes: 90 },
+      { id: 17, date: "Dec 28", day: "Mon", focus: "Math Stats", category: "math", task: "Basic Statistics (mean/median/mode), probability, and counting principles.", timeLabel: "1.0 hr", hours: 1.0, minutes: 60 },
+      { id: 18, date: "Dec 29", day: "Tue", focus: "Logic Drills", category: "abstract", task: "Logical Reasoning: Venn diagrams, syllogisms, and deductive patterns.", timeLabel: "1.0 hr", hours: 1.0, minutes: 60 },
+      { id: 19, date: "Dec 30", day: "Wed", focus: "Mock Exam #2", category: "mock", task: "Full-length timed mock exam #2 (practice 60-to-90-second skip rule on Math).", timeLabel: "2.5 hrs", hours: 2.5, minutes: 150 },
+      { id: 20, date: "Dec 31", day: "Thu", focus: "Review #2", category: "mock", task: "Review Mock #2 errors; identify which subtest ran out of time first.", timeLabel: "1.0 hr", hours: 1.0, minutes: 60 },
+      { id: 21, date: "Jan 1", day: "Fri", focus: "Rest Day", category: "rest", task: "New Year's Day — reset and recharge before final week.", timeLabel: "Rest", hours: 0, minutes: 15 },
+      { id: 22, date: "Jan 2", day: "Sat", focus: "Math Speed", category: "math", task: "Mixed Math speed set: 50 questions in 40 minutes (elimination & estimation).", timeLabel: "1.5 hrs", hours: 1.5, minutes: 90 },
+      { id: 23, date: "Jan 3", day: "Sun", focus: "English Speed", category: "english", task: "Mixed English speed set: 50 questions in 30 minutes (grammar + reading).", timeLabel: "1.5 hrs", hours: 1.5, minutes: 90 },
+      { id: 24, date: "Jan 4", day: "Mon", focus: "Weak Spot Fix", category: "math", task: "Targeted drills on your #1 weakest Math topic (back-to-school light schedule).", timeLabel: "45 mins", hours: 0.75, minutes: 45 },
+      { id: 25, date: "Jan 5", day: "Tue", focus: "Abstract Sprint", category: "abstract", task: "High-speed Abstract Reasoning drill (50 items in 15 minutes).", timeLabel: "30 mins", hours: 0.5, minutes: 30 },
+      { id: 26, date: "Jan 6", day: "Wed", focus: "Formula Recap", category: "math", task: "Review high-yield Math formulas, special triangles, and grammar traps.", timeLabel: "45 mins", hours: 0.75, minutes: 45 },
+      { id: 27, date: "Jan 7", day: "Thu", focus: "Final Mini-Set", category: "abstract", task: "30-minute mixed warm-up set (10 Math, 10 English, 10 Abstract) — stop after.", timeLabel: "30 mins", hours: 0.5, minutes: 30 },
+      { id: 28, date: "Jan 8", day: "Fri", focus: "Prep & Rest", category: "rest", task: "Print test permit, prepare #2 pencils, valid ID, watch, and snacks. Sleep early.", timeLabel: "Prep", hours: 0, minutes: 15 },
+      { id: 29, date: "Jan 9", day: "Sat", focus: "EXAM DAY", category: "exam", task: "A-SHAPE at Ateneo de Manila SHS (Katipunan) — arrive at least 45 mins early.", timeLabel: "Exam Day", hours: 0, minutes: 30 }
+    ];
+
+    const EXAM_CHECKLIST_ITEMS = [
+      { id: "chk_permit", label: "Printed A-SHAPE Test Permit (check session time & room assignment)" },
+      { id: "chk_id", label: "Valid School ID (current Grade 10 ID) or Government-issued ID" },
+      { id: "chk_pencils", label: "3–4 sharpened #2 Mongol pencils + clean non-smudge eraser & sharpener" },
+      { id: "chk_watch", label: "Non-smart analog/digital wristwatch (smartwatches are prohibited)" },
+      { id: "chk_snacks", label: "Clear water bottle & light, quiet snacks (e.g., crackers, chocolates)" },
+      { id: "chk_jacket", label: "Light jacket or sweater (Ateneo testing rooms can be cold)" },
+      { id: "chk_sleep", label: "7.5–8 hours of sleep on Friday night, Jan 8" }
+    ];
+
+    // 2. APPLICATION STATE & STORAGE
+    const STORAGE_KEY = "ashape_planner_2027_v1";
+    let state = {
+      completedIds: [],
+      notes: {},
+      expandedNotes: {},
+      checklist: [],
+      session: "morning", // 'morning' (07:30) or 'afternoon' (13:00)
+      darkMode: false
+    };
+
+    let activeFilter = "all";
+    let searchQuery = "";
+    let allNotesExpanded = false;
+
+    // Load saved state safely
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.warn("Could not load saved state:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Could not save state:", e);
+      }
+    }
+
+    // Toast notification helper
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const bgClass = type === "success"
+        ? "bg-emerald-600 text-white"
+        : type === "amber"
+        ? "bg-amber-400 text-ateneo-950 font-bold"
+        : "bg-slate-900 text-white dark:bg-slate-800";
+
+      toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // 3. LIVE EXAM COUNTDOWN LOGIC (Jan 9, 2027, Asia/Manila UTC+8)
+    function updateCountdown() {
+      const targetIso = state.session === "morning"
+        ? "2027-01-09T07:30:00+08:00"
+        : "2027-01-09T13:00:00+08:00";
+      const targetTime = new Date(targetIso).getTime();
+      const now = Date.now();
+      const diff = targetTime - now;
+
+      const dEl = document.getElementById("cdDays");
+      const hEl = document.getElementById("cdHours");
+      const mEl = document.getElementById("cdMinutes");
+      const sEl = document.getElementById("cdSeconds");
+
+      if (diff <= 0) {
+        dEl.textContent = "00";
+        hEl.textContent = "00";
+        mEl.textContent = "00";
+        sEl.textContent = "00";
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((diff / 1000 / 60) % 60);
+      const seconds = Math.floor((diff / 1000) % 60);
+
+      dEl.textContent = String(days).padStart(2, "0");
+      hEl.textContent = String(hours).padStart(2, "0");
+      mEl.textContent = String(minutes).padStart(2, "0");
+      sEl.textContent = String(seconds).padStart(2, "0");
+    }
+
+    function setSession(sessionType) {
+      state.session = sessionType;
+      saveState();
+
+      const morningBtn = document.getElementById("sessionMorningBtn");
+      const afternoonBtn = document.getElementById("sessionAfternoonBtn");
+      const tipText = document.getElementById("sessionTipText").querySelector("span");
+
+      if (sessionType === "morning") {
+        morningBtn.className = "px-2.5 py-1 rounded-lg font-semibold bg-amber-400 text-ateneo-950 transition";
+        afternoonBtn.className = "px-2.5 py-1 rounded-lg font-medium text-blue-100 hover:text-white transition";
+        tipText.textContent = "Morning Session Tip: Take Mock Exams #1 & #2 at 7:30 AM so your brain peaks at test hour.";
+      } else {
+        afternoonBtn.className = "px-2.5 py-1 rounded-lg font-semibold bg-amber-400 text-ateneo-950 transition";
+        morningBtn.className = "px-2.5 py-1 rounded-lg font-medium text-blue-100 hover:text-white transition";
+        tipText.textContent = "Afternoon Session Tip: Eat a balanced lunch by 11:15 AM and arrive at Katipunan before 12:15 PM.";
+      }
+      updateCountdown();
+    }
+
+    // 4. PROGRESS METRICS & BADGE STYLING
+    function updateOverallProgress() {
+      // Count study days out of 28 prep days (Dec 12 - Jan 8) or all 29 entries including Exam Day
+      const prepDays = STUDY_PLAN.filter(d => d.category !== "exam");
+      const completedPrep = prepDays.filter(d => state.completedIds.includes(d.id)).length;
+      const totalPrep = prepDays.length; // 28 days
+
+      const pct = Math.round((completedPrep / totalPrep) * 100);
+      document.getElementById("completedCountText").textContent = `${completedPrep} / ${totalPrep}`;
+      document.getElementById("completedPercentBadge").textContent = `${pct}%`;
+      document.getElementById("overallProgressBar").style.width = `${pct}%`;
+
+      const plannedHours = STUDY_PLAN.reduce((acc, d) => acc + d.hours, 0);
+      const loggedHours = STUDY_PLAN
+        .filter(d => state.completedIds.includes(d.id))
+        .reduce((acc, d) => acc + d.hours, 0);
+
+      document.getElementById("hoursPlannedText").textContent = plannedHours.toFixed(1);
+      document.getElementById("hoursLoggedText").textContent = loggedHours.toFixed(1);
+    }
+
+    function getCategoryBadge(category, focus) {
+      const styles = {
+        math: "bg-blue-100 text-ateneo-800 border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800",
+        english: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800",
+        abstract: "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800",
+        mock: "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800",
+        rest: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+        exam: "bg-gradient-to-r from-ateneo-800 to-ateneo-700 text-amber-300 border-ateneo-600 font-extrabold"
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold border ${styles[category] || styles.rest}">${focus}</span>`;
+    }
+
+    // 5. FILTER PILLS & SCHEDULE RENDERING
+    function renderFilters() {
+      const counts = {
+        all: STUDY_PLAN.length,
+        pending: STUDY_PLAN.filter(d => !state.completedIds.includes(d.id)).length,
+        completed: STUDY_PLAN.filter(d => state.completedIds.includes(d.id)).length,
+        math: STUDY_PLAN.filter(d => d.category === "math").length,
+        english: STUDY_PLAN.filter(d => d.category === "english").length,
+        abstract: STUDY_PLAN.filter(d => d.category === "abstract").length,
+        mock: STUDY_PLAN.filter(d => d.category === "mock").length,
+        rest: STUDY_PLAN.filter(d => d.category === "rest" || d.category === "exam").length
+      };
+
+      const pills = [
+        { key: "all", label: `All (${counts.all})` },
+        { key: "pending", label: `Pending (${counts.pending})` },
+        { key: "completed", label: `Completed (${counts.completed})` },
+        { key: "math", label: `Math (${counts.math})` },
+        { key: "english", label: `English (${counts.english})` },
+        { key: "abstract", label: `Abstract/Logic (${counts.abstract})` },
+        { key: "mock", label: `Mocks & Audits (${counts.mock})` },
+        { key: "rest", label: `Rest & Exam Day (${counts.rest})` }
+      ];
+
+      const container = document.getElementById("filterPills");
+      container.innerHTML = pills.map(p => {
+        const isActive = activeFilter === p.key;
+        const cls = isActive
+          ? "bg-ateneo-800 text-white shadow-sm"
+          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700";
+        return `<button data-filter="${p.key}" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition ${cls}">${p.label}</button>`;
+      }).join("");
+
+      container.querySelectorAll(".filter-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          renderFilters();
+          renderSchedule();
+        });
+      });
+    }
+
+    function renderSchedule() {
+      const container = document.getElementById("scheduleContainer");
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = STUDY_PLAN.filter(item => {
+        if (activeFilter === "pending" && state.completedIds.includes(item.id)) return false;
+        if (activeFilter === "completed" && !state.completedIds.includes(item.id)) return false;
+        if (activeFilter === "math" && item.category !== "math") return false;
+        if (activeFilter === "english" && item.category !== "english") return false;
+        if (activeFilter === "abstract" && item.category !== "abstract") return false;
+        if (activeFilter === "mock" && item.category !== "mock") return false;
+        if (activeFilter === "rest" && item.category !== "rest" && item.category !== "exam") return false;
+
+        if (q) {
+          const noteText = (state.notes[item.id] || "").toLowerCase();
+          const haystack = `${item.date} ${item.day} ${item.focus} ${item.task} ${noteText}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-slate-200 dark:border-slate-800">
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">No study days match your current filter.</p>
+            <p class="text-xs text-slate-500 mt-1">Try clearing your search or switching back to "All".</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const isDone = state.completedIds.includes(item.id);
+        const isExam = item.category === "exam";
+        const noteVal = state.notes[item.id] || "";
+        const hasNote = noteVal.trim().length > 0;
+        const isExpanded = Boolean(state.expandedNotes[item.id]);
+
+        const cardBorder = isExam
+          ? "border-amber-400 ring-2 ring-amber-400/30 bg-gradient-to-r from-amber-50/70 to-white dark:from-amber-950/20 dark:to-slate-900"
+          : isDone
+          ? "border-emerald-300/80 dark:border-emerald-800/60 bg-slate-50/80 dark:bg-slate-900/60"
+          : "border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-ateneo-300 dark:hover:border-ateneo-700";
+
+        return `
+          <div class="print-card rounded-2xl p-4 border shadow-sm transition-all ${cardBorder}" data-id="${item.id}">
+            <div class="flex items-start gap-3.5">
+              <!-- Completion Checkbox -->
+              <button type="button" aria-label="Mark ${item.date} completed" data-toggle-id="${item.id}"
+                class="toggle-day-btn mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition active:scale-90 ${
+                  isDone
+                    ? "bg-emerald-500 border-emerald-500 text-white animate-pop"
+                    : "border-slate-300 dark:border-slate-600 hover:border-ateneo-600 bg-white dark:bg-slate-950"
+                }">
+                ${isDone ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ""}
+              </button>
+
+              <!-- Main Content -->
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-extrabold text-slate-900 dark:text-white">${item.date}</span>
+                    <span class="text-xs font-medium text-slate-400">(${item.day})</span>
+                    ${getCategoryBadge(item.category, item.focus)}
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">
+                      <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      ${item.timeLabel}
+                    </span>
+                  </div>
+                </div>
+
+                <p class="text-xs sm:text-sm mt-2 leading-relaxed ${
+                  isDone ? "line-through text-slate-400 dark:text-slate-500" : "text-slate-700 dark:text-slate-200"
+                }">
+                  ${item.task}
+                </p>
+
+                <!-- Action Row: Launch Timer & Error Log Drawer Toggle -->
+                <div class="flex flex-wrap items-center gap-3 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 no-print">
+                  ${
+                    item.category !== "rest" && item.category !== "exam"
+                      ? `<button type="button" data-launch-mins="${item.minutes}" data-launch-title="${item.date}: ${item.focus}"
+                          class="launch-timer-btn inline-flex items-center gap-1 text-xs font-semibold text-ateneo-700 dark:text-blue-400 hover:text-ateneo-900 dark:hover:text-blue-300 transition">
+                          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                          <span>Start ${item.minutes}m Timer</span>
+                        </button>`
+                      : ""
+                  }
+
+                  <button type="button" data-note-toggle="${item.id}"
+                    class="toggle-note-btn inline-flex items-center gap-1 text-xs font-medium ${
+                      hasNote ? "text-amber-600 dark:text-amber-400 font-semibold" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                    } transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    <span>${hasNote ? "Edit Error Log / Notes" : "Add Error Log / Notes"}</span>
+                  </button>
+                </div>
+
+                <!-- Collapsible Personal Error Log / Notes Box -->
+                <div class="${isExpanded ? "block" : "hidden"} mt-3">
+                  <textarea rows="2" data-note-id="${item.id}"
+                    placeholder="Log weak formulas, missed vocabulary, or pacing score (e.g., 38/50 in 25 mins)..."
+                    class="day-note-input w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 p-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-ateneo-600">${noteVal}</textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Attach listeners
+      container.querySelectorAll(".toggle-day-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.toggleId);
+          const idx = state.completedIds.indexOf(id);
+          if (idx === -1) {
+            state.completedIds.push(id);
+            showToast("Day marked complete! Keep building momentum.", "success");
+          } else {
+            state.completedIds.splice(idx, 1);
+          }
+          saveState();
+          updateOverallProgress();
+          renderFilters();
+          renderSchedule();
+        });
+      });
+
+      container.querySelectorAll(".launch-timer-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const mins = Number(btn.dataset.launchMins);
+          const title = btn.dataset.launchTitle;
+          setTimerPreset(mins * 60, title, true);
+          // Smooth scroll to timer on mobile
+          if (window.innerWidth < 1024) {
+            document.getElementById("timerSidebar").scrollIntoView({ behavior: "smooth" });
+          }
+        });
+      });
+
+      container.querySelectorAll(".toggle-note-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.noteToggle);
+          state.expandedNotes[id] = !state.expandedNotes[id];
+          saveState();
+          renderSchedule();
+        });
+      });
+
+      container.querySelectorAll(".day-note-input").forEach(textarea => {
+        textarea.addEventListener("input", () => {
+          const id = Number(textarea.dataset.noteId);
+          state.notes[id] = textarea.value;
+          saveState();
+        });
+      });
+    }
+
+    // 6. BUILT-IN A-SHAPE PACING TIMER & WEB AUDIO CHIME
+    let timerMode = "countdown"; // 'countdown' | 'stopwatch'
+    let initialSeconds = 2700; // Default 45 mins
+    let remainingSeconds = 2700;
+    let elapsedStopwatchSeconds = 0;
+    let timerInterval = null;
+    let isTimerRunning = false;
+    let soundEnabled = true;
+
+    // Speed-per-item tracker
+    let itemsSolved = 0;
+    let activeDrillSeconds = 0;
+
+    function playCompletionChime() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99]; // C5, E5, G5 pleasant chime
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.14);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.55);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.14);
+          osc.stop(ctx.currentTime + i * 0.14 + 0.6);
+        });
+      } catch (e) {
+        console.warn("Audio chime blocked:", e);
+      }
+    }
+
+    function formatClock(totalSec) {
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) {
+        return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById("timerDisplay");
+      const statusText = document.getElementById("timerStatusText");
+      const startBtn = document.getElementById("timerStartPauseBtn");
+
+      if (timerMode === "countdown") {
+        display.textContent = formatClock(remainingSeconds);
+        if (remainingSeconds <= 15 && remainingSeconds > 0 && isTimerRunning) {
+          display.classList.add("text-amber-400", "timer-urgent");
+          display.classList.remove("text-white");
+        } else {
+          display.classList.remove("text-amber-400", "timer-urgent");
+          display.classList.add("text-white");
+        }
+      } else {
+        display.textContent = formatClock(elapsedStopwatchSeconds);
+        display.classList.remove("text-amber-400", "timer-urgent");
+        display.classList.add("text-white");
+      }
+
+      if (isTimerRunning) {
+        statusText.textContent = "Drilling in progress...";
+        startBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+          <span>Pause</span>
+        `;
+        startBtn.classList.replace("bg-ateneo-800", "bg-amber-500");
+        startBtn.classList.replace("hover:bg-ateneo-700", "hover:bg-amber-400");
+        startBtn.classList.replace("text-white", "text-ateneo-950");
+      } else {
+        statusText.textContent = timerMode === "countdown" && remainingSeconds === 0 ? "Time's up!" : "Paused / Ready";
+        startBtn.innerHTML = `
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+          <span>Start</span>
+        `;
+        startBtn.classList.replace("bg-amber-500", "bg-ateneo-800");
+        startBtn.classList.replace("hover:bg-amber-400", "hover:bg-ateneo-700");
+        startBtn.classList.replace("text-ateneo-950", "text-white");
+      }
+    }
+
+    function startTimer() {
+      if (isTimerRunning) return;
+      if (timerMode === "countdown" && remainingSeconds <= 0) {
+        remainingSeconds = initialSeconds;
+      }
+      isTimerRunning = true;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        activeDrillSeconds += 1;
+        updateSpeedStats();
+
+        if (timerMode === "countdown") {
+          if (remainingSeconds > 0) {
+            remainingSeconds -= 1;
+            updateTimerUI();
+            if (remainingSeconds === 0) {
+              pauseTimer();
+              playCompletionChime();
+              showToast("Time's up! Stop writing and check your pacing.", "amber");
+            }
+          }
+        } else {
+          elapsedStopwatchSeconds += 1;
+          updateTimerUI();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isTimerRunning = false;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      if (timerMode === "countdown") {
+        remainingSeconds = initialSeconds;
+      } else {
+        elapsedStopwatchSeconds = 0;
+      }
+      updateTimerUI();
+    }
+
+    function setTimerPreset(seconds, label, autoStart = false) {
+      pauseTimer();
+      timerMode = "countdown";
+      document.getElementById("modeCountdownBtn").className = "px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-ateneo-800 dark:text-white shadow-sm";
+      document.getElementById("modeStopwatchBtn").className = "px-2 py-1 rounded-md text-slate-500 dark:text-slate-400";
+
+      initialSeconds = seconds;
+      remainingSeconds = seconds;
+      document.getElementById("activeTimerLabel").textContent = label;
+      updateTimerUI();
+      if (autoStart) {
+        startTimer();
+        showToast(`Started timer: ${label}`, "info");
+      }
+    }
+
+    function updateSpeedStats() {
+      document.getElementById("itemsSolvedCount").textContent = itemsSolved;
+      const avgEl = document.getElementById("avgSecPerItem");
+      if (itemsSolved === 0 || activeDrillSeconds === 0) {
+        avgEl.textContent = "--";
+      } else {
+        const avg = (activeDrillSeconds / itemsSolved).toFixed(1);
+        avgEl.textContent = `${avg}s`;
+      }
+    }
+
+    // 7. EXAM CHECKLIST RENDERING
+    function renderExamChecklist() {
+      const container = document.getElementById("examChecklistContainer");
+      const readyCount = state.checklist.length;
+      document.getElementById("checklistCounter").textContent = `${readyCount} / ${EXAM_CHECKLIST_ITEMS.length} Ready`;
+
+      container.innerHTML = EXAM_CHECKLIST_ITEMS.map(item => {
+        const checked = state.checklist.includes(item.id);
+        return `
+          <button type="button" data-chk-id="${item.id}"
+            class="exam-chk-btn flex items-start gap-3 p-3.5 rounded-xl border text-left transition ${
+              checked
+                ? "bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800"
+                : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-ateneo-400"
+            }">
+            <span class="mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 ${
+              checked ? "bg-emerald-500 border-emerald-500 text-white" : "border-slate-300 dark:border-slate-600"
+            }">
+              ${checked ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ""}
+            </span>
+            <span class="text-xs sm:text-sm font-medium ${checked ? "line-through text-slate-400" : "text-slate-700 dark:text-slate-200"}">
+              ${item.label}
+            </span>
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".exam-chk-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.chkId;
+          const idx = state.checklist.indexOf(id);
+          if (idx === -1) state.checklist.push(id);
+          else state.checklist.splice(idx, 1);
+          saveState();
+          renderExamChecklist();
+        });
+      });
+    }
+
+    // 8. DARK MODE & TAB SWITCHING
+    function applyDarkMode(isDark) {
+      const html = document.documentElement;
+      const sunIcon = document.getElementById("sunIcon");
+      const moonIcon = document.getElementById("moonIcon");
+      if (isDark) {
+        html.classList.add("dark");
+        sunIcon.classList.remove("hidden");
+        moonIcon.classList.add("hidden");
+      } else {
+        html.classList.remove("dark");
+        sunIcon.classList.add("hidden");
+        moonIcon.classList.remove("hidden");
+      }
+    }
+
+    function switchMainTab(tab) {
+      const scheduleView = document.getElementById("scheduleView");
+      const quizView = document.getElementById("quizView");
+      const guideView = document.getElementById("guideView");
+
+      const tabScheduleBtn = document.getElementById("tabScheduleBtn");
+      const tabQuizBtn = document.getElementById("tabQuizBtn");
+      const tabGuideBtn = document.getElementById("tabGuideBtn");
+
+      const activeCls = "px-4 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 text-ateneo-800 dark:text-white shadow-sm transition";
+      const inactiveCls = "px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition";
+
+      scheduleView.classList.add("hidden");
+      quizView.classList.add("hidden");
+      guideView.classList.add("hidden");
+
+      tabScheduleBtn.className = inactiveCls;
+      tabQuizBtn.className = inactiveCls + " flex items-center gap-1.5";
+      tabGuideBtn.className = inactiveCls;
+
+      if (tab === "schedule") {
+        scheduleView.classList.remove("hidden");
+        tabScheduleBtn.className = activeCls;
+      } else if (tab === "quiz") {
+        quizView.classList.remove("hidden");
+        tabQuizBtn.className = activeCls + " flex items-center gap-1.5";
+        renderQuizHistory();
+      } else {
+        guideView.classList.remove("hidden");
+        tabGuideBtn.className = activeCls;
+      }
+    }
+
+    // =========================================================================
+    // 9. A-SHAPE RIGOROUS QUESTION BANK (36 ITEMS: 12 MATH, 12 ENGLISH, 12 ABSTRACT)
+    // =========================================================================
+
+    // Helper SVG Generators for Multi-Rule Abstract Reasoning Items
+    function buildSvgMatrixCard(cells, isMissingBottomRight = true) {
+      // 3x3 matrix SVG (270 x 270)
+      const cellSize = 84;
+      const gap = 6;
+      let inner = "";
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const idx = r * 3 + c;
+          const x = 6 + c * (cellSize + gap);
+          const y = 6 + r * (cellSize + gap);
+          if (isMissingBottomRight && idx === 8) {
+            inner += `
+              <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3"/>
+              <text x="${x + cellSize / 2}" y="${y + cellSize / 2 + 8}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="24" fill="#b45309">?</text>
+            `;
+          } else {
+            inner += `
+              <rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+              <g transform="translate(${x + cellSize / 2}, ${y + cellSize / 2})">${cells[idx]}</g>
+            `;
+          }
+        }
+      }
+      return `<svg width="276" height="276" viewBox="0 0 276 276" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    }
+
+    function buildSvgSequenceCard(panels) {
+      // 4-panel horizontal sequence + 5th '?' panel (440 x 88)
+      const size = 80;
+      const gap = 8;
+      let inner = "";
+      for (let i = 0; i < 4; i++) {
+        const x = 4 + i * (size + gap);
+        inner += `
+          <rect x="${x}" y="4" width="${size}" height="${size}" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <g transform="translate(${x + size / 2}, ${4 + size / 2})">${panels[i]}</g>
+        `;
+      }
+      const qx = 4 + 4 * (size + gap);
+      inner += `
+        <rect x="${qx}" y="4" width="${size}" height="${size}" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="${qx + size / 2}" y="${4 + size / 2 + 8}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="24" fill="#b45309">?</text>
+      `;
+      return `<svg width="440" height="88" viewBox="0 0 440 88" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    }
+
+    function buildSvgOptionTile(innerSvg) {
+      return `<svg width="78" height="78" viewBox="0 0 78 78" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="74" height="74" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <g transform="translate(39, 39)">${innerSvg}</g>
+      </svg>`;
+    }
+
+    // Reusable geometric primitives centered at (0,0)
+    const SVG_SHAPES = {
+      // Q_ABS_1: 3x3 Matrix XOR / Overlap of radial spokes + central polygon sides
+      spokeCell: (dirs, centerShape) => {
+        // dirs: array subset of ['N','E','S','W','NE','SE','SW','NW']
+        const coords = {
+          N: [0, -28], E: [28, 0], S: [0, 28], W: [-28, 0],
+          NE: [20, -20], SE: [20, 20], SW: [-20, 20], NW: [-20, -20]
+        };
+        let lines = dirs.map(d => {
+          const [x2, y2] = coords[d];
+          return `<line x1="0" y1="0" x2="${x2}" y2="${y2}" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+                  <circle cx="${x2}" cy="${y2}" r="3" fill="#0033a0"/>`;
+        }).join("");
+        let core = "";
+        if (centerShape === "tri") core = `<polygon points="0,-10 9,7 -9,7" fill="#f59e0b" stroke="#1e293b" stroke-width="1.5"/>`;
+        if (centerShape === "sq") core = `<rect x="-8" y="-8" width="16" height="16" fill="#3b82f6" stroke="#1e293b" stroke-width="1.5"/>`;
+        if (centerShape === "cir") core = `<circle cx="0" cy="0" r="8" fill="#10b981" stroke="#1e293b" stroke-width="1.5"/>`;
+        return lines + core;
+      },
+
+      // Q_ABS_2: Outer shape rotation + inner dot count + alternating fill
+      rotArrowDots: (angleDeg, dots, filled) => {
+        const fillCol = filled ? "#0033a0" : "#ffffff";
+        const dotCol = filled ? "#fbbf24" : "#0033a0";
+        let dotSvg = "";
+        if (dots === 1) dotSvg = `<circle cx="0" cy="4" r="3" fill="${dotCol}"/>`;
+        if (dots === 2) dotSvg = `<circle cx="-5" cy="4" r="2.8" fill="${dotCol}"/><circle cx="5" cy="4" r="2.8" fill="${dotCol}"/>`;
+        if (dots === 3) dotSvg = `<circle cx="-6" cy="5" r="2.5" fill="${dotCol}"/><circle cx="0" cy="5" r="2.5" fill="${dotCol}"/><circle cx="6" cy="5" r="2.5" fill="${dotCol}"/>`;
+        if (dots === 4) dotSvg = `<circle cx="-6" cy="2" r="2.3" fill="${dotCol}"/><circle cx="6" cy="2" r="2.3" fill="${dotCol}"/><circle cx="-6" cy="9" r="2.3" fill="${dotCol}"/><circle cx="6" cy="9" r="2.3" fill="${dotCol}"/>`;
+        return `<g transform="rotate(${angleDeg})">
+          <polygon points="0,-28 24,18 -24,18" fill="${fillCol}" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/>
+          ${dotSvg}
+        </g>`;
+      },
+
+      // Q_ABS_3: Clockwise corner square + counterclockwise inner line + shading
+      orbitTile: (cornerIdx, lineAngle, shaded) => {
+        // cornerIdx: 0=TL, 1=TR, 2=BR, 3=BL
+        const corners = [[-22, -22], [10, -22], [10, 10], [-22, 10]];
+        const [cx, cy] = corners[cornerIdx];
+        const bg = shaded ? "#dbeafe" : "#ffffff";
+        return `
+          <rect x="-26" y="-26" width="52" height="52" rx="6" fill="${bg}" stroke="#334155" stroke-width="2"/>
+          <rect x="${cx}" y="${cy}" width="12" height="12" fill="#0033a0"/>
+          <g transform="rotate(${lineAngle})">
+            <line x1="0" y1="-16" x2="0" y2="16" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="0" cy="-16" r="3.5" fill="#d97706"/>
+          </g>
+        `;
+      },
+
+      // Q_ABS_4: 3x3 Matrix where Col 3 = Col 1 + Col 2 (Overlay) & inner ring toggles
+      overlayGrid: (bars, hasRing) => {
+        // bars: subset of ['T','B','L','R','D1','D2']
+        const map = {
+          T: `<line x1="-22" y1="-22" x2="22" y2="-22" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>`,
+          B: `<line x1="-22" y1="22" x2="22" y2="22" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>`,
+          L: `<line x1="-22" y1="-22" x2="-22" y2="22" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>`,
+          R: `<line x1="22" y1="-22" x2="22" y2="22" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>`,
+          D1: `<line x1="-22" y1="-22" x2="22" y2="22" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>`,
+          D2: `<line x1="22" y1="-22" x2="-22" y2="22" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>`
+        };
+        const ring = hasRing ? `<circle cx="0" cy="0" r="9" fill="none" stroke="#d97706" stroke-width="2.5"/>` : "";
+        return bars.map(b => map[b]).join("") + ring;
+      },
+
+      // Q_ABS_5: Polygon sides increase (+1) while internal stars/dots decrease (-1)
+      polyStar: (sides, stars) => {
+        let poly = "";
+        if (sides === 3) poly = `<polygon points="0,-26 24,18 -24,18" fill="none" stroke="#0f172a" stroke-width="2.2"/>`;
+        if (sides === 4) poly = `<rect x="-22" y="-22" width="44" height="44" fill="none" stroke="#0f172a" stroke-width="2.2"/>`;
+        if (sides === 5) poly = `<polygon points="0,-26 25,-8 15,22 -15,22 -25,-8" fill="none" stroke="#0f172a" stroke-width="2.2"/>`;
+        if (sides === 6) poly = `<polygon points="0,-26 23,-13 23,13 0,26 -23,13 -23,-13" fill="none" stroke="#0f172a" stroke-width="2.2"/>`;
+        if (sides === 7) poly = `<polygon points="0,-26 20,-16 25,6 11,24 -11,24 -25,6 -20,-16" fill="none" stroke="#0f172a" stroke-width="2.2"/>`;
+
+        const starCoords = [[-7, -5], [7, -5], [-7, 7], [7, 7], [0, 1]];
+        let dots = "";
+        for (let i = 0; i < stars; i++) {
+          const [sx, sy] = starCoords[i];
+          dots += `<rect x="${sx - 2.5}" y="${sy - 2.5}" width="5" height="5" transform="rotate(45 ${sx} ${sy})" fill="#0033a0"/>`;
+        }
+        return poly + dots;
+      },
+
+      // Q_ABS_6: 3x3 Matrix where each row has 1 Circle, 1 Square, 1 Diamond; 1 Top-notch, 1 Right-notch, 1 Bottom-notch; and black/white/striped fill
+      latinShape: (shape, notchPos, fillStyle) => {
+        const fill = fillStyle === "solid" ? "#1e293b" : fillStyle === "amber" ? "#f59e0b" : "#ffffff";
+        let main = "";
+        if (shape === "circle") main = `<circle cx="0" cy="0" r="18" fill="${fill}" stroke="#0f172a" stroke-width="2.2"/>`;
+        if (shape === "square") main = `<rect x="-17" y="-17" width="34" height="34" fill="${fill}" stroke="#0f172a" stroke-width="2.2"/>`;
+        if (shape === "diamond") main = `<polygon points="0,-21 21,0 0,21 -21,0" fill="${fill}" stroke="#0f172a" stroke-width="2.2"/>`;
+
+        let notch = "";
+        if (notchPos === "top") notch = `<circle cx="0" cy="-26" r="4" fill="#2563eb"/>`;
+        if (notchPos === "right") notch = `<circle cx="26" cy="0" r="4" fill="#2563eb"/>`;
+        if (notchPos === "bottom") notch = `<circle cx="0" cy="26" r="4" fill="#2563eb"/>`;
+        return main + notch;
+      }
+    };
+
+    const QUESTION_BANK = [
+      // ==================== MATHEMATICS (12 QUESTIONS) ====================
+      {
+        id: "M1",
+        section: "Mathematics",
+        subtopic: "Algebra • Rational Inequalities",
+        prompt: "What is the complete solution set for the rational inequality <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>(2x - 5) / (x + 3) ≤ 1</span>?",
+        options: [
+          "-3 < x ≤ 8",
+          "-3 ≤ x ≤ 8",
+          "x ≤ -3 or x ≥ 8",
+          "x ≤ 8"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: -3 < x ≤ 8.</strong><br>Move 1 to the left side instead of cross-multiplying (since x + 3 can be negative):<br>(2x - 5)/(x + 3) - (x + 3)/(x + 3) ≤ 0 → (x - 8)/(x + 3) ≤ 0.<br>Critical points are x = 8 (closed circle, numerator = 0) and x = -3 (open circle, denominator ≠ 0). Testing x = 0 gives -8/3 ≤ 0 (true), so the interval is -3 < x ≤ 8.<br><em>Trap Alert:</em> Cross-multiplying by (x + 3) misses the sign flip when x < -3, falsely giving 'x ≤ 8'. Including -3 causes division by zero."
+      },
+      {
+        id: "M2",
+        section: "Mathematics",
+        subtopic: "Algebra • Polynomial Factoring",
+        prompt: "Which of the following is a prime factor of <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>8x³ - 27y³ - 4x² + 9y²</span>?",
+        options: [
+          "4x² + 6xy + 9y² - 2x - 3y",
+          "4x² - 6xy + 9y² - 2x + 3y",
+          "4x² + 6xy + 9y² + 2x + 3y",
+          "2x + 3y"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 4x² + 6xy + 9y² - 2x - 3y.</strong><br>Group into a difference of cubes and a difference of squares:<br>(8x³ - 27y³) - (4x² - 9y²) = (2x - 3y)(4x² + 6xy + 9y²) - (2x - 3y)(2x + 3y).<br>Factor out the common binomial (2x - 3y):<br>= (2x - 3y)[(4x² + 6xy + 9y²) - (2x + 3y)] = (2x - 3y)(4x² + 6xy + 9y² - 2x - 3y).<br><em>Trap Alert:</em> Forgetting to distribute the minus sign to +3y gives '+ 3y' at the end, and using -6xy confuses the difference of cubes formula."
+      },
+      {
+        id: "M3",
+        section: "Mathematics",
+        subtopic: "Algebra • Exponents & Radicals",
+        prompt: "If <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>3^(2x - 1) = 27^(x - 2) · 9^(1 - x)</span>, what is the value of <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>4x - 1</span>?",
+        options: [
+          "-13",
+          "-3",
+          "-11",
+          "11"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: -13.</strong><br>Express every term with base 3:<br>3^(2x - 1) = (3³)^(x - 2) · (3²)^(1 - x) = 3^(3x - 6 + 2 - 2x) = 3^(x - 4).<br>Equate exponents: 2x - 1 = x - 4 → x = -3.<br>The question asks for <strong>4x - 1</strong>, not x: 4(-3) - 1 = -12 - 1 = -13.<br><em>Trap Alert:</em> Choice '-3' is the value of x itself—a classic A-SHAPE trap when the prompt asks for an expression in x."
+      },
+      {
+        id: "M4",
+        section: "Mathematics",
+        subtopic: "Geometry • Special Right Triangles",
+        prompt: "In trapezoid ABCD, AB is parallel to DC, ∠A = 60°, ∠B = 45°, AD = 10 cm, and AB = 18 cm. What is the exact length of base DC?",
+        options: [
+          "13 - 5√3 cm",
+          "13 + 5√3 cm",
+          "18 - 10√3 cm",
+          "8 - 5√3 cm"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 13 - 5√3 cm.</strong><br>Drop altitudes DE and CF from D and C onto base AB.<br>In 30°-60°-90° △ADE: hypotenuse AD = 10, so horizontal leg AE = 10·cos(60°) = 5 cm, and height DE = 5√3 cm.<br>Since AB ∥ DC, CF = DE = 5√3 cm. In 45°-45°-90° △BCF, horizontal leg FB = CF = 5√3 cm.<br>Therefore, DC = EF = AB - AE - FB = 18 - 5 - 5√3 = 13 - 5√3 cm.<br><em>Trap Alert:</em> Adding instead of subtracting the projections gives 13 + 5√3, and confusing the 30-60-90 legs gives 18 - 10√3."
+      },
+      {
+        id: "M5",
+        section: "Mathematics",
+        subtopic: "Geometry • Circle Theorems",
+        prompt: "Secant PAB and secant PCD are drawn from external point P to a circle. If PA = 6, AB = 10, and PC = 8, what is the length of chord CD?",
+        options: [
+          "4",
+          "12",
+          "7.5",
+          "15"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 4.</strong><br>By the Secant-Secant Power Theorem: PA · PB = PC · PD.<br>Notice PB is the <em>entire</em> secant length: PB = PA + AB = 6 + 10 = 16.<br>Substitute: 6 · 16 = 8 · PD → 96 = 8 · PD → PD = 12.<br>Since PD = PC + CD, chord CD = 12 - 8 = 4.<br><em>Trap Alert:</em> '12' is the total length PD, and '7.5' comes from mistakenly using PA · AB = PC · CD (6 × 10 = 8 × 7.5)."
+      },
+      {
+        id: "M6",
+        section: "Mathematics",
+        subtopic: "Geometry • Coordinate Geometry",
+        prompt: "Line L₁ passes through (-2, 5) and (4, -3). Line L₂ is perpendicular to L₁ and passes through the midpoint of those two points. What is the y-intercept of L₂?",
+        options: [
+          "1/4",
+          "7/4",
+          "-1/3",
+          "2"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 1/4.</strong><br>1. Slope of L₁: m₁ = (-3 - 5) / (4 - (-2)) = -8 / 6 = -4/3.<br>2. Perpendicular slope of L₂: m₂ = 3/4.<br>3. Midpoint M = ((-2 + 4)/2, (5 + (-3))/2) = (1, 1).<br>4. Equation of L₂ through (1, 1): y - 1 = (3/4)(x - 1) → at x = 0, y = 1 - 3/4 = 1/4.<br><em>Trap Alert:</em> Using +4/3 instead of 3/4 gives -1/3, and adding 3/4 instead of subtracting gives 7/4."
+      },
+      {
+        id: "M7",
+        section: "Mathematics",
+        subtopic: "Word Problems • Work & Rate",
+        prompt: "Pipe A can fill a tank in 6 hours, and Pipe B can fill the same tank in 9 hours. Drain Pipe C can empty the full tank in 18 hours. If all three pipes are opened together for 2 hours and then Pipe C is closed, how many <em>more</em> hours will Pipes A and B need to finish filling the tank?",
+        options: [
+          "2 hours",
+          "4 hours",
+          "2.4 hours",
+          "1.6 hours"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 2 hours.</strong><br>Rates per hour: A = 1/6, B = 1/9, C = -1/18.<br>Combined rate for the first 2 hours: (1/6 + 1/9 - 1/18) = (3 + 2 - 1)/18 = 4/18 = 2/9 of the tank per hour.<br>In 2 hours, work done = 2 × (2/9) = 4/9. Remaining work = 1 - 4/9 = 5/9.<br>With Pipe C closed, A + B rate = 1/6 + 1/9 = 5/18 per hour.<br>Time remaining = (5/9) ÷ (5/18) = (5/9) × (18/5) = 2 hours.<br><em>Trap Alert:</em> '4 hours' is the total elapsed time from the start, whereas the prompt asks how many <em>more</em> hours are needed."
+      },
+      {
+        id: "M8",
+        section: "Mathematics",
+        subtopic: "Word Problems • Mixture",
+        prompt: "How many liters of a 40% acid solution must be mixed with 15 liters of a 16% acid solution to obtain a 25% acid solution?",
+        options: [
+          "9 liters",
+          "12 liters",
+          "6 liters",
+          "10 liters"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 9 liters.</strong><br>Let x be the liters of 40% solution.<br>0.40x + 0.16(15) = 0.25(x + 15)<br>40x + 240 = 25x + 375<br>15x = 135 → x = 9 liters.<br><em>Shortcut:</em> Distance from 16% to 25% is 9; distance from 25% to 40% is 15. The ratio of volumes is 9 : 15, so x = 9 liters."
+      },
+      {
+        id: "M9",
+        section: "Mathematics",
+        subtopic: "Algebra • Systems of Equations",
+        prompt: "If <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>x + y = 7</span> and <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>xy = 11</span>, what is the value of <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>x² + y² - xy</span>?",
+        options: [
+          "16",
+          "27",
+          "38",
+          "5"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 16.</strong><br>Recall (x + y)² = x² + 2xy + y², so x² + y² = (x + y)² - 2xy = 7² - 2(11) = 49 - 22 = 27.<br>Then x² + y² - xy = 27 - 11 = 16.<br><em>Trap Alert:</em> '27' is x² + y² before subtracting the extra xy; '38' comes from subtracting xy only once from 49."
+      },
+      {
+        id: "M10",
+        section: "Mathematics",
+        subtopic: "Sequences & Series",
+        prompt: "In an arithmetic sequence, the 4th term is 19 and the 11th term is 54. What is the sum of the first 15 terms of this sequence?",
+        options: [
+          "585",
+          "615",
+          "540",
+          "39"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 585.</strong><br>Common difference d = (a₁₁ - a₄) / (11 - 4) = (54 - 19) / 7 = 35 / 7 = 5.<br>First term a₁ = a₄ - 3d = 19 - 15 = 4.<br>15th term a₁₅ = 4 + 14(5) = 74.<br>Sum S₁₅ = (15 / 2)(a₁ + a₁₅) = (15 / 2)(4 + 74) = 15 × 39 = 585.<br><em>Trap Alert:</em> Using a₁ = 19 instead of 4 gives 615."
+      },
+      {
+        id: "M11",
+        section: "Mathematics",
+        subtopic: "Geometry • Similar Triangles & Area",
+        prompt: "In △ABC, point D is on AB and point E is on AC such that DE ∥ BC. If AD : DB = 2 : 3 and the area of △ADE is 16 cm², what is the area of trapezoid DBCE?",
+        options: [
+          "84 cm²",
+          "100 cm²",
+          "36 cm²",
+          "20 cm²"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 84 cm².</strong><br>Since DE ∥ BC, △ADE ~ △ABC.<br>The side ratio is AD : AB = 2 : (2 + 3) = 2 : 5.<br>The ratio of their areas is the square of the side ratio: (2/5)² = 4/25.<br>Thus, Area(△ABC) = 16 × (25/4) = 100 cm².<br>The area of trapezoid DBCE = Area(△ABC) - Area(△ADE) = 100 - 16 = 84 cm².<br><em>Trap Alert:</em> '100 cm²' is the whole triangle ABC; '36 cm²' comes from mistakenly using 2 : 3 instead of 2 : 5."
+      },
+      {
+        id: "M12",
+        section: "Mathematics",
+        subtopic: "Combinatorics & Probability",
+        prompt: "A 4-digit PIN is formed using the digits {1, 2, 3, 4, 5, 6} without repetition. What is the probability that the PIN is an even number greater than 4,000?",
+        options: [
+          "7 / 30",
+          "1 / 4",
+          "1 / 5",
+          "3 / 10"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 7 / 30.</strong><br>Total 4-digit PINs without repetition = 6 × 5 × 4 × 3 = 360.<br>For a PIN > 4,000 and even, split by the first digit (4, 5, or 6):<br>• Case 1 (starts with 4): Last digit can be {2, 6} (2 choices). Middle two digits: 4 × 3 = 12 ways → 1 × 12 × 2 = 24.<br>• Case 2 (starts with 5): Last digit can be {2, 4, 6} (3 choices). Middle two digits: 4 × 3 = 12 ways → 1 × 12 × 3 = 36.<br>• Case 3 (starts with 6): Last digit can be {2, 4} (2 choices). Middle two digits: 4 × 3 = 12 ways → 1 × 12 × 2 = 24.<br>Favorable = 24 + 36 + 24 = 84. Probability = 84 / 360 = 7 / 30.<br><em>Trap Alert:</em> Ignoring overlap between the first and last digit gives 3 × 3 × 4 × 3 = 108 (108/360 = 3/10)."
+      },
+
+      // ==================== ENGLISH PROFICIENCY & READING (12 QUESTIONS) ====================
+      {
+        id: "E1",
+        section: "English",
+        subtopic: "Grammar • Subject-Verb Agreement",
+        prompt: "Identify the grammatically correct sentence:",
+        options: [
+          "Neither the committee chair nor the panel members were willing to compromise their principles.",
+          "Neither the committee chair nor the panel members was willing to compromise their principles.",
+          "The prevalence of microplastics in deep-sea trenches have alarmed marine biologists.",
+          "Every one of the shortlisted applicants have submitted their notarized transcripts."
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: Neither the committee chair nor the panel members were willing to compromise their principles.</strong><br>With correlative conjunctions (<em>neither...nor</em>), the verb agrees with the closer subject ('panel members', plural → 'were').<br><em>Why others fail:</em> In C, the true subject is singular 'prevalence' (requires 'has'). In D, 'Every one' is singular (requires 'has submitted')."
+      },
+      {
+        id: "E2",
+        section: "English",
+        subtopic: "Grammar • Misplaced & Dangling Modifiers",
+        prompt: "Choose the revision that eliminates any dangling or misplaced modifier:<br><em>'Exhausted from calibrating the spectrometer for six hours, the final data set still contained anomalous readings.'</em>",
+        options: [
+          "Exhausted from calibrating the spectrometer for six hours, the researchers discovered that the final data set still contained anomalous readings.",
+          "Exhausted from calibrating the spectrometer for six hours, anomalous readings were still found in the final data set.",
+          "The final data set still contained anomalous readings, exhausted from calibrating the spectrometer for six hours.",
+          "Calibrating the spectrometer for six hours while exhausted, the final data set still had anomalous readings."
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: Exhausted from calibrating the spectrometer for six hours, the researchers discovered...</strong><br>An introductory participial phrase ('Exhausted from calibrating...') must immediately precede the logical subject performing that action ('the researchers'). A data set or anomalous reading cannot feel exhausted."
+      },
+      {
+        id: "E3",
+        section: "English",
+        subtopic: "Grammar • Faulty Parallelism",
+        prompt: "Select the option that best completes the sentence with proper parallel structure:<br><em>'The Ateneo scholarship committee evaluates candidates not only by their academic rigor in quantitative subjects _____.'</em>",
+        options: [
+          "but also by their capacity for empathetic leadership",
+          "but also their capacity for empathetic leadership",
+          "and also by how empathetic their leadership is",
+          "but their capacity for empathetic leadership as well"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: but also by their capacity for empathetic leadership.</strong><br>Because 'not only' is followed by the prepositional phrase 'by their academic rigor...', 'but also' must likewise be followed by the parallel prepositional phrase 'by their capacity...'."
+      },
+      {
+        id: "E4",
+        section: "English",
+        subtopic: "Diction & Usage • Academic Precision",
+        prompt: "Which sentence uses all underlined/italicized words correctly according to formal standard English?",
+        options: [
+          "The new zoning ordinance will adversely affect small retailers, though its long-term economic effect remains uncertain.",
+          "The new zoning ordinance will adversly effect small retailers, though its long-term economic affect remains uncertain.",
+          "Because there were less applicants this year, the jury comprised of five senior fellows.",
+          "She laid down on the infirmary cot after the rigorous morning drill."
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: The new zoning ordinance will adversely affect small retailers, though its long-term economic effect remains uncertain.</strong><br>'Affect' is the verb (to influence) and 'effect' is the noun (result).<br><em>Why others fail:</em> 'Applicants' is countable, requiring 'fewer' instead of 'less'; the whole 'comprises' the parts (never 'comprised of'); and the past tense of 'lie' (to recline) is 'lay', whereas 'laid' requires a direct object."
+      },
+      {
+        id: "E5",
+        section: "English",
+        subtopic: "Idioms & Prepositions",
+        prompt: "Choose the correct sequence of prepositions to complete the sentence:<br><em>'Although initially averse ___ the proposal, the board eventually acquiesced ___ the student council’s demand for greater transparency.'</em>",
+        options: [
+          "to ... in",
+          "with ... to",
+          "from ... on",
+          "against ... with"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: to ... in.</strong><br>Standard English idioms require <strong>averse to</strong> (opposed/disinclined to) and <strong>acquiesce in</strong> (accept reluctantly without protest; 'acquiesce to' is also occasionally seen, making 'averse to' the decisive anchor)."
+      },
+      {
+        id: "E6",
+        section: "English",
+        subtopic: "Vocabulary • Context Clues",
+        prompt: "<em>'Rather than offering a clear policy commitment, the spokesperson delivered an ________ statement designed to appease both environmental activists and mining executives.'</em><br>Which word best fits the blank?",
+        options: [
+          "equivocal",
+          "unequivocal",
+          "pernicious",
+          "ostentatious"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: equivocal.</strong><br>'Equivocal' means deliberately ambiguous or open to multiple interpretations—essential when trying to appease two opposing sides without making a clear commitment.<br><em>Distractors:</em> 'Unequivocal' means crystal clear (opposite); 'pernicious' means subtly harmful; 'ostentatious' means showy."
+      },
+      {
+        id: "E7",
+        section: "English",
+        subtopic: "Vocabulary • Nuanced Distinction",
+        prompt: "<em>'Because cherry blossoms remain in full bloom for barely a week before scattering in the spring breeze, poets have long invoked them as an emblem of ________ beauty.'</em>",
+        options: [
+          "ephemeral",
+          "fastidious",
+          "perennial",
+          "immutable"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: ephemeral.</strong><br>'Ephemeral' means lasting for a very short time, matching 'barely a week'. 'Perennial' and 'immutable' mean enduring/unchanging, while 'fastidious' means overly attentive to detail."
+      },
+      {
+        id: "E8",
+        section: "English",
+        subtopic: "Verbal Analogies",
+        prompt: "PROFLIGATE : FRUGALITY ::",
+        options: [
+          "mendacious : candor",
+          "parsimonious : thrift",
+          "erudite : scholarship",
+          "loquacious : verbosity"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: mendacious : candor.</strong><br><strong>Bridge:</strong> Someone who is <em>profligate</em> (recklessly wasteful) is characterized by a complete lack of <em>frugality</em>.<br>Similarly, someone who is <em>mendacious</em> (habitually dishonest) is characterized by a complete lack of <em>candor</em> (honesty).<br><em>Trap Alert:</em> The other three pairs are synonym/defining-trait pairs rather than antonym/lack-of pairs."
+      },
+      {
+        id: "E9",
+        section: "English",
+        subtopic: "Verbal Analogies",
+        prompt: "PLAGIARISM : INTELLECTUAL PROPERTY ::",
+        options: [
+          "embezzlement : entrusted funds",
+          "litigation : courtroom",
+          "plagiarism : bibliography",
+          "forging : blacksmith"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: embezzlement : entrusted funds.</strong><br><strong>Bridge:</strong> <em>Plagiarism</em> is the unlawful misappropriation of <em>intellectual property</em>, just as <em>embezzlement</em> is the unlawful misappropriation of <em>entrusted funds</em>."
+      },
+      {
+        id: "E10",
+        section: "English",
+        subtopic: "Reading Comprehension • Inference",
+        passage: "<strong>Passage (Questions E10–E12):</strong><br>Urban planners frequently tout 'transit-oriented development' (TOD)—high-density, mixed-use neighborhoods clustered around rail hubs—as an antidote to vehicular congestion and carbon emissions. Yet empirical audits across several Southeast Asian metropolises reveal a paradox: when transit stations are upgraded without complementary land-value capture or inclusionary housing mandates, surging property values displace the very low-income commuters who rely most heavily on public rail. Affluent newcomers who replace them often retain private vehicles for discretionary travel, thereby blunting the anticipated drop in road congestion while transforming public infrastructure investments into windfalls for private real estate speculation.",
+        prompt: "Based on the passage, the 'paradox' of transit-oriented development occurs primarily because:",
+        options: [
+          "rising real estate prices force transit-dependent residents out in favor of wealthier residents who still drive",
+          "low-income commuters prefer private vehicles once their neighborhoods become denser",
+          "Southeast Asian rail hubs lack the passenger capacity to handle high-density housing",
+          "municipal governments refuse to invest in mixed-use zoning around existing stations"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: rising real estate prices force transit-dependent residents out in favor of wealthier residents who still drive.</strong><br>The passage explains that upgraded stations trigger surging property values, displacing low-income rail users and attracting affluent residents who retain private cars—blunting the expected drop in congestion."
+      },
+      {
+        id: "E11",
+        section: "English",
+        subtopic: "Reading Comprehension • Author's Tone & Attitude",
+        passage: "<strong>Passage (Questions E10–E12):</strong><br>Urban planners frequently tout 'transit-oriented development' (TOD)—high-density, mixed-use neighborhoods clustered around rail hubs—as an antidote to vehicular congestion and carbon emissions. Yet empirical audits across several Southeast Asian metropolises reveal a paradox: when transit stations are upgraded without complementary land-value capture or inclusionary housing mandates, surging property values displace the very low-income commuters who rely most heavily on public rail. Affluent newcomers who replace them often retain private vehicles for discretionary travel, thereby blunting the anticipated drop in road congestion while transforming public infrastructure investments into windfalls for private real estate speculation.",
+        prompt: "Which phrase best describes the author's attitude toward transit-oriented development (TOD)?",
+        options: [
+          "Cautiously analytical, arguing that TOD requires regulatory safeguards to achieve its social and environmental goals",
+          "Dismissively hostile, contending that rail expansion inevitably worsens urban traffic",
+          "Unreservedly enthusiastic, praising TOD as a proven cure for carbon emissions",
+          "Indifferent, merely summarizing conflicting opinions without drawing any conclusion"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: Cautiously analytical, arguing that TOD requires regulatory safeguards to achieve its social and environmental goals.</strong><br>The author does not reject TOD outright, but points out that without 'complementary land-value capture or inclusionary housing mandates,' its benefits are undermined."
+      },
+      {
+        id: "E12",
+        section: "English",
+        subtopic: "Reading Comprehension • Vocabulary in Context",
+        passage: "<strong>Passage (Questions E10–E12):</strong><br>Urban planners frequently tout 'transit-oriented development' (TOD)—high-density, mixed-use neighborhoods clustered around rail hubs—as an antidote to vehicular congestion and carbon emissions. Yet empirical audits across several Southeast Asian metropolises reveal a paradox: when transit stations are upgraded without complementary land-value capture or inclusionary housing mandates, surging property values displace the very low-income commuters who rely most heavily on public rail. Affluent newcomers who replace them often retain private vehicles for discretionary travel, thereby blunting the anticipated drop in road congestion while transforming public infrastructure investments into windfalls for private real estate speculation.",
+        prompt: "As used in the final sentence, the word <strong>'blunting'</strong> most nearly means:",
+        options: [
+          "diminishing the effectiveness of",
+          "sharpening the public criticism of",
+          "accelerating the timeline of",
+          "completely reversing the direction of"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: diminishing the effectiveness of.</strong><br>'Blunting the anticipated drop in road congestion' means dulling or reducing the magnitude of the expected traffic improvement—not completely reversing it."
+      },
+
+      // ==================== ABSTRACT & NUMERICAL REASONING (12 QUESTIONS) ====================
+      {
+        id: "A1",
+        section: "Abstract",
+        subtopic: "Visual Matrix • XOR Spoke & Shape Logic",
+        prompt: "Study the 3×3 matrix below. Across each row and down each column, the third figure combines the first two using a strict rule. Which tile completes the bottom-right corner?",
+        svgPrompt: buildSvgMatrixCard([
+          SVG_SHAPES.spokeCell(["N", "E"], "tri"),
+          SVG_SHAPES.spokeCell(["E", "S"], "sq"),
+          SVG_SHAPES.spokeCell(["N", "S"], "cir"),
+
+          SVG_SHAPES.spokeCell(["NE", "W"], "sq"),
+          SVG_SHAPES.spokeCell(["W", "SW"], "cir"),
+          SVG_SHAPES.spokeCell(["NE", "SW"], "tri"),
+
+          SVG_SHAPES.spokeCell(["N", "SE"], "cir"),
+          SVG_SHAPES.spokeCell(["N", "NW"], "tri"),
+          ""
+        ]),
+        options: ["A", "B", "C", "D"],
+        svgOptions: [
+          buildSvgOptionTile(SVG_SHAPES.spokeCell(["SE", "NW"], "sq")), // Correct: XOR removes shared 'N' spoke, keeps SE + NW; missing shape in row 3 is 'sq'
+          buildSvgOptionTile(SVG_SHAPES.spokeCell(["N", "SE", "NW"], "sq")), // Trap 1: Union instead of XOR (keeps shared 'N')
+          buildSvgOptionTile(SVG_SHAPES.spokeCell(["SE", "NW"], "tri")), // Trap 2: Correct spokes, wrong center shape
+          buildSvgOptionTile(SVG_SHAPES.spokeCell(["N"], "sq")) // Trap 3: Intersection (keeps only shared 'N')
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: A.</strong><br>Two simultaneous rules govern every row and column:<br>1. <strong>Spoke Rule (XOR / Cancellation):</strong> Spokes appearing in <em>both</em> the 1st and 2nd tiles cancel out, while unique spokes remain. In Row 3, Tile 1 has {N, SE} and Tile 2 has {N, NW}. The shared 'N' spoke cancels, leaving {SE, NW}.<br>2. <strong>Center Polygon Rule:</strong> Each row contains one triangle, one square, and one circle. Row 3 already has circle and triangle, so the missing center is a <strong>square</strong>.<br><em>Trap Alert:</em> Tile B falsely keeps the 'N' spoke (union instead of cancellation), and Tile D keeps <em>only</em> the 'N' spoke."
+      },
+      {
+        id: "A2",
+        section: "Abstract",
+        subtopic: "Visual Sequence • Triple-Rule Progression",
+        prompt: "Identify the figure that continues the sequence below. Track rotation, internal dot count, and shading simultaneously.",
+        svgPrompt: buildSvgSequenceCard([
+          SVG_SHAPES.rotArrowDots(0, 1, false),
+          SVG_SHAPES.rotArrowDots(90, 2, true),
+          SVG_SHAPES.rotArrowDots(180, 3, false),
+          SVG_SHAPES.rotArrowDots(270, 4, true)
+        ]),
+        options: ["A", "B", "C", "D"],
+        svgOptions: [
+          buildSvgOptionTile(SVG_SHAPES.rotArrowDots(0, 1, false)), // Correct: 360° (0°), resets/cycles 1 dot, unshaded
+          buildSvgOptionTile(SVG_SHAPES.rotArrowDots(0, 1, true)),  // Trap 1: Wrong fill (shaded instead of unshaded)
+          buildSvgOptionTile(SVG_SHAPES.rotArrowDots(90, 1, false)), // Trap 2: Wrong rotation (90° instead of 0°)
+          buildSvgOptionTile(SVG_SHAPES.rotArrowDots(180, 2, false)) // Trap 3: Wrong rotation & dot count
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: A.</strong><br>Three rules operate together across the panels:<br>1. <strong>Rotation:</strong> The triangle rotates 90° clockwise each step (0° → 90° → 180° → 270° → <strong>360° / 0°</strong>).<br>2. <strong>Dot Count:</strong> Cycles 1 → 2 → 3 → 4 → <strong>1</strong>.<br>3. <strong>Fill Alternation:</strong> Unshaded → Shaded → Unshaded → Shaded → <strong>Unshaded</strong>.<br><em>Trap Alert:</em> Tile B has the right rotation and dot count but fails the alternating fill rule."
+      },
+      {
+        id: "A3",
+        section: "Abstract",
+        subtopic: "Visual Sequence • Counter-Motion & Shading",
+        prompt: "Which tile logically replaces the question mark in the sequence?",
+        svgPrompt: buildSvgSequenceCard([
+          SVG_SHAPES.orbitTile(0, 0, false),
+          SVG_SHAPES.orbitTile(1, -45, true),
+          SVG_SHAPES.orbitTile(2, -90, false),
+          SVG_SHAPES.orbitTile(3, -135, true)
+        ]),
+        options: ["A", "B", "C", "D"],
+        svgOptions: [
+          buildSvgOptionTile(SVG_SHAPES.orbitTile(0, -180, false)), // Correct: TL corner (0), -180° (dot at bottom), unshaded
+          buildSvgOptionTile(SVG_SHAPES.orbitTile(0, 0, false)),    // Trap 1: Pin dot at top (0°) instead of bottom (-180°)
+          buildSvgOptionTile(SVG_SHAPES.orbitTile(1, -180, false)), // Trap 2: Wrong corner (TR instead of TL)
+          buildSvgOptionTile(SVG_SHAPES.orbitTile(0, -180, true))   // Trap 3: Wrong background shading
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: A.</strong><br>Track all three independent components:<br>1. <strong>Blue Corner Square:</strong> Moves clockwise one corner per step (Top-Left → Top-Right → Bottom-Right → Bottom-Left → <strong>Top-Left</strong>).<br>2. <strong>Amber Pin:</strong> Rotates 45° <em>counterclockwise</em> each step (0° → -45° → -90° → -135° → <strong>-180°</strong>, pointing straight down).<br>3. <strong>Background:</strong> Alternates white and light blue (Panel 5 is <strong>white</strong>).<br><em>Trap Alert:</em> Tile B looks identical at a glance, except the amber dot is on top (0°) instead of the bottom (-180°)."
+      },
+      {
+        id: "A4",
+        section: "Abstract",
+        subtopic: "Visual Matrix • Overlay & Toggle Logic",
+        prompt: "In each row of the 3×3 grid, the first two tiles combine to produce the third tile. Which option completes the bottom-right cell?",
+        svgPrompt: buildSvgMatrixCard([
+          SVG_SHAPES.overlayGrid(["T", "L"], true),
+          SVG_SHAPES.overlayGrid(["B", "D1"], false),
+          SVG_SHAPES.overlayGrid(["T", "L", "B", "D1"], true),
+
+          SVG_SHAPES.overlayGrid(["R", "D2"], true),
+          SVG_SHAPES.overlayGrid(["T", "B"], true),
+          SVG_SHAPES.overlayGrid(["R", "D2", "T", "B"], false),
+
+          SVG_SHAPES.overlayGrid(["L", "D1"], false),
+          SVG_SHAPES.overlayGrid(["R", "D2"], false),
+          ""
+        ]),
+        options: ["A", "B", "C", "D"],
+        svgOptions: [
+          buildSvgOptionTile(SVG_SHAPES.overlayGrid(["L", "R", "D1", "D2"], false)), // Correct: Overlay all lines; 0+0 rings = 0 rings
+          buildSvgOptionTile(SVG_SHAPES.overlayGrid(["L", "R", "D1", "D2"], true)),  // Trap 1: Adds an amber center ring
+          buildSvgOptionTile(SVG_SHAPES.overlayGrid(["L", "R"], false)),              // Trap 2: Cancels diagonals
+          buildSvgOptionTile(SVG_SHAPES.overlayGrid(["T", "B", "L", "R"], false))     // Trap 3: Wrong perimeter lines
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: A.</strong><br>1. <strong>Line Overlay:</strong> Column 3 superimposes all segments from Column 1 and Column 2. Row 3 combines {Left, Diag-1} + {Right, Diag-2} = {Left, Right, Diag-1, Diag-2}.<br>2. <strong>Center Ring Rule (XOR):</strong> Notice in Row 2 that Ring + Ring = No Ring (they cancel out), whereas in Row 1 Ring + No Ring = Ring. Thus in Row 3, No Ring + No Ring = <strong>No Ring</strong>.<br><em>Trap Alert:</em> Tile B includes the amber center ring."
+      },
+      {
+        id: "A5",
+        section: "Abstract",
+        subtopic: "Visual Sequence • Inverse Quantitative Series",
+        prompt: "Observe the relationship between the outer polygon and the inner diamonds across the sequence. Which figure belongs in the fifth box?",
+        svgPrompt: buildSvgSequenceCard([
+          SVG_SHAPES.polyStar(3, 5),
+          SVG_SHAPES.polyStar(4, 4),
+          SVG_SHAPES.polyStar(5, 3),
+          SVG_SHAPES.polyStar(6, 2)
+        ]),
+        options: ["A", "B", "C", "D"],
+        svgOptions: [
+          buildSvgOptionTile(SVG_SHAPES.polyStar(7, 1)), // Correct: Heptagon (7 sides) + 1 inner diamond (sum = 8)
+          buildSvgOptionTile(SVG_SHAPES.polyStar(6, 1)), // Trap 1: Hexagon (6 sides) + 1 diamond
+          buildSvgOptionTile(SVG_SHAPES.polyStar(7, 2)), // Trap 2: Heptagon (7 sides) + 2 diamonds
+          buildSvgOptionTile(SVG_SHAPES.polyStar(5, 1))  // Trap 3: Pentagon + 1 diamond
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: A.</strong><br>In every panel, the number of polygon sides increases by 1 (3 → 4 → 5 → 6 → <strong>7 sides, a heptagon</strong>) while the number of inner diamonds decreases by 1 (5 → 4 → 3 → 2 → <strong>1 diamond</strong>), maintaining a constant sum of 8.<br><em>Trap Alert:</em> Tile B uses a 6-sided hexagon instead of a 7-sided heptagon."
+      },
+      {
+        id: "A6",
+        section: "Abstract",
+        subtopic: "Visual Matrix • Latin Square Attributes",
+        prompt: "Each row and column of this 3×3 matrix follows a strict distribution rule across three independent features. Which tile completes the grid?",
+        svgPrompt: buildSvgMatrixCard([
+          SVG_SHAPES.latinShape("circle", "top", "solid"),
+          SVG_SHAPES.latinShape("square", "right", "amber"),
+          SVG_SHAPES.latinShape("diamond", "bottom", "white"),
+
+          SVG_SHAPES.latinShape("square", "bottom", "white"),
+          SVG_SHAPES.latinShape("diamond", "top", "solid"),
+          SVG_SHAPES.latinShape("circle", "right", "amber"),
+
+          SVG_SHAPES.latinShape("diamond", "right", "amber"),
+          SVG_SHAPES.latinShape("circle", "bottom", "white"),
+          ""
+        ]),
+        options: ["A", "B", "C", "D"],
+        svgOptions: [
+          buildSvgOptionTile(SVG_SHAPES.latinShape("square", "top", "solid")),   // Correct: Square, top blue dot, solid dark fill
+          buildSvgOptionTile(SVG_SHAPES.latinShape("square", "bottom", "solid")), // Trap 1: Bottom dot instead of top
+          buildSvgOptionTile(SVG_SHAPES.latinShape("square", "top", "amber")),   // Trap 2: Amber fill instead of solid dark
+          buildSvgOptionTile(SVG_SHAPES.latinShape("diamond", "top", "solid"))   // Trap 3: Diamond instead of square
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: A.</strong><br>Every row and column must contain one of each variant for three independent attributes:<br>1. <strong>Shape:</strong> Row 3 has Diamond and Circle → needs <strong>Square</strong>.<br>2. <strong>Blue Dot Position:</strong> Row 3 has Right and Bottom → needs <strong>Top</strong>.<br>3. <strong>Fill Color:</strong> Row 3 has Amber and White → needs <strong>Solid Dark</strong>."
+      },
+      {
+        id: "A7",
+        section: "Abstract",
+        subtopic: "Numerical Reasoning • Second-Order Differences",
+        prompt: "Find the next number in the sequence:<br><span class='font-mono text-base sm:text-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg inline-block mt-1'>4,  7,  13,  24,  42,  69,  ?</span>",
+        options: [
+          "107",
+          "96",
+          "111",
+          "103"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 107.</strong><br>Take first differences: +3, +6, +11, +18, +27.<br>Take second differences: +3, +5, +7, +9 (consecutive odd numbers!).<br>The next second difference is +11, making the next first difference 27 + 11 = 38.<br>Therefore, 69 + 38 = 107.<br><em>Trap Alert:</em> '96' simply repeats the last difference (+27), and '103' assumes the second difference increases by +2 only up to +7."
+      },
+      {
+        id: "A8",
+        section: "Abstract",
+        subtopic: "Numerical Reasoning • Interleaved Dual Series",
+        prompt: "What number should replace the question mark?<br><span class='font-mono text-base sm:text-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg inline-block mt-1'>3,  40,  6,  33,  12,  25,  24,  16,  ?</span>",
+        options: [
+          "48",
+          "6",
+          "36",
+          "7"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 48.</strong><br>This is an interleaved (alternating) dual sequence:<br>• <strong>Odd positions (1st, 3rd, 5th, 7th, 9th):</strong> 3, 6, 12, 24 → multiplies by 2 each time → next term (9th position) is 24 × 2 = 48.<br>• <strong>Even positions (2nd, 4th, 6th, 8th):</strong> 40, 33, 25, 16 → subtracts 7, 8, 9 (next would be 16 - 10 = 6).<br><em>Trap Alert:</em> '6' is the next term of the <em>even</em> subsequence (10th position), not the 9th position!"
+      },
+      {
+        id: "A9",
+        section: "Abstract",
+        subtopic: "Numerical Reasoning • Custom Operator",
+        prompt: "If <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>3 ⊕ 5 = 11</span>, <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>4 ⊕ 2 = 10</span>, and <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>5 ⊕ 7 = 17</span>, what is the value of <span class='font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded'>6 ⊕ 4</span>?",
+        options: [
+          "16",
+          "10",
+          "24",
+          "14"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 16.</strong><br>Test linear rules a ⊕ b = xa + yb:<br>From 3x + 5y = 11 and 4x + 2y = 10 → 2x + y = 5 → y = 5 - 2x.<br>Substitute: 3x + 5(5 - 2x) = 11 → 25 - 7x = 11 → x = 2, y = 1.<br>Check on 5 ⊕ 7: 2(5) + 7 = 17 (matches!).<br>Apply to 6 ⊕ 4: 2(6) + 4 = 16.<br><em>Trap Alert:</em> '10' is naive addition (6 + 4), and '24' is multiplication (6 × 4)."
+      },
+      {
+        id: "A10",
+        section: "Abstract",
+        subtopic: "Numerical Reasoning • Geometric-Additive Hybrid",
+        prompt: "Determine the missing term in the sequence:<br><span class='font-mono text-base sm:text-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg inline-block mt-1'>2,  5,  14,  41,  122,  ?</span>",
+        options: [
+          "365",
+          "244",
+          "366",
+          "203"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 365.</strong><br>Each term follows the rule <strong>3n - 1</strong> (or equivalently, differences triple: +3, +9, +27, +81, +243):<br>2 × 3 - 1 = 5<br>5 × 3 - 1 = 14<br>14 × 3 - 1 = 41<br>41 × 3 - 1 = 122<br>122 × 3 - 1 = 366 - 1 = 365.<br><em>Trap Alert:</em> '366' forgets to subtract 1, and '244' merely doubles 122."
+      },
+      {
+        id: "A11",
+        section: "Abstract",
+        subtopic: "Logical Reasoning • Deductive Syllogisms",
+        prompt: "Premise 1: <em>All Ateneo debaters are analytical thinkers.</em><br>Premise 2: <em>No impulsive speakers are analytical thinkers.</em><br>Premise 3: <em>Some Grade 10 varsity athletes are impulsive speakers.</em><br>Which conclusion MUST be true?",
+        options: [
+          "Some Grade 10 varsity athletes are not Ateneo debaters.",
+          "No Grade 10 varsity athletes are Ateneo debaters.",
+          "All analytical thinkers are Ateneo debaters.",
+          "Some Ateneo debaters are impulsive speakers."
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: Some Grade 10 varsity athletes are not Ateneo debaters.</strong><br>From Premises 1 and 2, the set of <em>Ateneo debaters</em> and the set of <em>impulsive speakers</em> are completely disjoint (no overlap). Because <em>some</em> Grade 10 varsity athletes belong to the impulsive speakers group, those specific athletes cannot be Ateneo debaters.<br><em>Trap Alert:</em> 'No Grade 10 varsity athletes...' overgeneralizes from 'some' to 'all'."
+      },
+      {
+        id: "A12",
+        section: "Abstract",
+        subtopic: "Logical Reasoning • Venn Set Counting",
+        prompt: "In a survey of 120 A-SHAPE applicants, 72 attend review classes, 58 use online mock tests, and 18 use neither. How many applicants attend review classes <strong>only</strong> (and do not use online mock tests)?",
+        options: [
+          "44",
+          "28",
+          "54",
+          "30"
+        ],
+        correctIndex: 0,
+        explanation: "<strong>Correct Answer: 44.</strong><br>Applicants using at least one method = 120 - 18 = 102.<br>By Inclusion-Exclusion: Both = (72 + 58) - 102 = 130 - 102 = 28.<br>Applicants attending review classes <strong>only</strong> = 72 - 28 = 44.<br><em>Trap Alert:</em> '28' is the intersection (both), and '54' forgets to subtract the 18 who use neither (72 - 18)."
+      }
+    ];
+
+    // Quiz Mode Configurations
+    const QUIZ_MODES = {
+      diagnostic: {
+        title: "Mode A: A-SHAPE Mini Diagnostic",
+        durationSec: 12 * 60, // 12 mins for 15 Qs (48s/item)
+        targetPaceSec: 48,
+        buildQuestions: () => {
+          // Pick 5 Math, 5 English, 5 Abstract (deterministic varied selection or shuffled pool)
+          const mathPool = shuffleArray(QUESTION_BANK.filter(q => q.section === "Mathematics")).slice(0, 5);
+          const engPool = shuffleArray(QUESTION_BANK.filter(q => q.section === "English")).slice(0, 5);
+          const absPool = shuffleArray(QUESTION_BANK.filter(q => q.section === "Abstract")).slice(0, 5);
+          return [...mathPool, ...engPool, ...absPool];
+        }
+      },
+      math: {
+        title: "Mode B: Math Proficiency Drill",
+        durationSec: 18 * 60, // 18 mins for 12 Qs (90s/item)
+        targetPaceSec: 90,
+        buildQuestions: () => shuffleArray(QUESTION_BANK.filter(q => q.section === "Mathematics"))
+      },
+      english: {
+        title: "Mode C: English Proficiency & Reading",
+        durationSec: 10 * 60, // 10 mins for 12 Qs (50s/item)
+        targetPaceSec: 50,
+        buildQuestions: () => {
+          // Keep E10-E12 together in sequence while shuffling standalone items
+          const standalone = shuffleArray(QUESTION_BANK.filter(q => q.section === "English" && !q.passage));
+          const passageGroup = QUESTION_BANK.filter(q => q.section === "English" && q.passage);
+          return [...standalone, ...passageGroup];
+        }
+      },
+      abstract: {
+        title: "Mode D: Abstract & Numerical Sprint",
+        durationSec: 5 * 60, // 5 mins for 12 Qs (25s/item)
+        targetPaceSec: 25,
+        buildQuestions: () => shuffleArray(QUESTION_BANK.filter(q => q.section === "Abstract"))
+      }
+    };
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Quiz Runtime State
+    let quizState = {
+      strictTimer: true,
+      modeKey: null,
+      questions: [], // Each item gets shuffledOptions & shuffledCorrectIndex
+      currentIndex: 0,
+      userAnswers: {}, // { qIdx: chosenOptionIdx }
+      flagged: {},     // { qIdx: true }
+      remainingSec: 0,
+      elapsedSec: 0,
+      intervalId: null,
+      lastReport: null
+    };
+
+    const QUIZ_HISTORY_KEY = "ashape_quiz_history_2027_v1";
+
+    function loadQuizHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(QUIZ_HISTORY_KEY) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveQuizHistory(entry) {
+      try {
+        const hist = loadQuizHistory();
+        hist.unshift(entry);
+        localStorage.setItem(QUIZ_HISTORY_KEY, JSON.stringify(hist.slice(0, 9)));
+      } catch (e) {
+        console.warn("Could not save quiz history:", e);
+      }
+    }
+
+    function renderQuizHistory() {
+      const hist = loadQuizHistory();
+      const card = document.getElementById("quizHistoryCard");
+      const list = document.getElementById("quizHistoryList");
+      if (!hist.length) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      list.innerHTML = hist.map(h => `
+        <div class="rounded-xl p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${h.title}</span>
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${h.pct >= 75 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"}">${h.pct}%</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-1 flex items-center justify-between">
+            <span>Score: <strong>${h.score}/${h.total}</strong> • Pace: <strong>${h.pace}s/q</strong></span>
+            <span>${h.dateStr}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function prepareShuffledQuestion(rawQ) {
+      // Shuffle option order so correct answer letters (A/B/C/D) are genuinely balanced and unpredictable
+      const indices = [0, 1, 2, 3];
+      const perm = shuffleArray(indices);
+      const shuffledOptions = perm.map(i => rawQ.options[i]);
+      const shuffledSvgOptions = rawQ.svgOptions ? perm.map(i => rawQ.svgOptions[i]) : null;
+      const shuffledCorrectIndex = perm.indexOf(rawQ.correctIndex);
+
+      return {
+        ...rawQ,
+        shuffledOptions,
+        shuffledSvgOptions,
+        shuffledCorrectIndex
+      };
+    }
+
+    function startQuizSession(modeKey) {
+      const cfg = QUIZ_MODES[modeKey];
+      if (!cfg) return;
+
+      clearInterval(quizState.intervalId);
+      const built = cfg.buildQuestions().map(prepareShuffledQuestion);
+
+      quizState = {
+        ...quizState,
+        modeKey,
+        questions: built,
+        currentIndex: 0,
+        userAnswers: {},
+        flagged: {},
+        remainingSec: cfg.durationSec,
+        elapsedSec: 0,
+        intervalId: null,
+        lastReport: null
+      };
+
+      document.getElementById("quizLobby").classList.add("hidden");
+      document.getElementById("quizResultsScreen").classList.add("hidden");
+      document.getElementById("quizActiveScreen").classList.remove("hidden");
+
+      document.getElementById("quizModeTitle").textContent = cfg.title;
+      document.getElementById("quizTimerSubtext").textContent = quizState.strictTimer
+        ? `Target Pace: ${cfg.targetPaceSec}s / item`
+        : `Untimed Mode (Target: ${cfg.targetPaceSec}s / item)`;
+
+      updateQuizTimerDisplay();
+      renderQuizQuestion();
+      renderQuizPalette();
+
+      quizState.intervalId = setInterval(() => {
+        quizState.elapsedSec += 1;
+        if (quizState.strictTimer) {
+          if (quizState.remainingSec > 0) {
+            quizState.remainingSec -= 1;
+            updateQuizTimerDisplay();
+            if (quizState.remainingSec === 0) {
+              playCompletionChime();
+              showToast("Section time expired! Automatically grading your answers.", "amber");
+              finishAndGradeQuiz();
+            }
+          }
+        } else {
+          updateQuizTimerDisplay();
+        }
+      }, 1000);
+    }
+
+    function updateQuizTimerDisplay() {
+      const el = document.getElementById("quizTimerDisplay");
+      if (quizState.strictTimer) {
+        el.textContent = formatClock(quizState.remainingSec);
+        if (quizState.remainingSec <= 30 && quizState.remainingSec > 0) {
+          el.classList.add("text-amber-400", "timer-urgent");
+          el.classList.remove("text-white");
+        } else {
+          el.classList.remove("text-amber-400", "timer-urgent");
+          el.classList.add("text-white");
+        }
+      } else {
+        el.textContent = formatClock(quizState.elapsedSec);
+        el.classList.remove("text-amber-400", "timer-urgent");
+        el.classList.add("text-white");
+      }
+    }
+
+    function renderQuizQuestion() {
+      const idx = quizState.currentIndex;
+      const total = quizState.questions.length;
+      const q = quizState.questions[idx];
+
+      document.getElementById("quizQuestionCounter").textContent = `Question ${idx + 1} of ${total}`;
+      document.getElementById("quizSubtopicBadge").textContent = `${q.section} • ${q.subtopic}`;
+
+      // Flag button state
+      const isFlagged = Boolean(quizState.flagged[idx]);
+      const flagBtn = document.getElementById("flagQuestionBtn");
+      document.getElementById("flagQuestionLabel").textContent = isFlagged ? "Flagged" : "Flag for Review";
+      flagBtn.className = isFlagged
+        ? "px-3 py-1.5 rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950/50 text-xs font-bold text-amber-800 dark:text-amber-300 transition flex items-center gap-1.5"
+        : "px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition flex items-center gap-1.5";
+
+      // Passage box
+      const passageBox = document.getElementById("quizPassageBox");
+      if (q.passage) {
+        passageBox.innerHTML = q.passage;
+        passageBox.classList.remove("hidden");
+      } else {
+        passageBox.classList.add("hidden");
+      }
+
+      // Prompt
+      document.getElementById("quizQuestionPrompt").innerHTML = q.prompt;
+
+      // SVG Prompt
+      const svgBox = document.getElementById("quizSvgPromptContainer");
+      if (q.svgPrompt) {
+        svgBox.innerHTML = q.svgPrompt;
+        svgBox.classList.remove("hidden");
+      } else {
+        svgBox.classList.add("hidden");
+      }
+
+      // Options
+      const optsContainer = document.getElementById("quizOptionsContainer");
+      const letters = ["A", "B", "C", "D"];
+      const chosen = quizState.userAnswers[idx];
+
+      if (q.shuffledSvgOptions) {
+        optsContainer.className = "grid grid-cols-2 sm:grid-cols-4 gap-3";
+        optsContainer.innerHTML = q.shuffledSvgOptions.map((svgStr, optIdx) => {
+          const isSelected = chosen === optIdx;
+          return `
+            <button type="button" data-opt-idx="${optIdx}"
+              class="quiz-opt-btn svg-option-card p-3 rounded-2xl border-2 text-center transition active:scale-95 ${
+                isSelected
+                  ? "border-ateneo-800 bg-blue-50/90 dark:bg-blue-950/50 ring-2 ring-ateneo-600/30"
+                  : "border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950 hover:border-ateneo-400"
+              }">
+              <div class="text-xs font-extrabold mb-1.5 ${isSelected ? "text-ateneo-800 dark:text-blue-300" : "text-slate-500"}">
+                Choice ${letters[optIdx]}
+              </div>
+              ${svgStr}
+            </button>
+          `;
+        }).join("");
+      } else {
+        optsContainer.className = "space-y-2.5";
+        optsContainer.innerHTML = q.shuffledOptions.map((optText, optIdx) => {
+          const isSelected = chosen === optIdx;
+          return `
+            <button type="button" data-opt-idx="${optIdx}"
+              class="quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 transition flex items-start gap-3 ${
+                isSelected
+                  ? "border-ateneo-800 bg-blue-50/90 dark:bg-blue-950/50 text-slate-900 dark:text-white shadow-sm"
+                  : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 hover:border-ateneo-400 text-slate-700 dark:text-slate-200"
+              }">
+              <span class="w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                isSelected
+                  ? "bg-ateneo-800 text-white"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+              }">${letters[optIdx]}</span>
+              <span class="text-xs sm:text-sm font-medium pt-1 leading-snug">${optText}</span>
+            </button>
+          `;
+        }).join("");
+      }
+
+      optsContainer.querySelectorAll(".quiz-opt-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          quizState.userAnswers[idx] = Number(btn.dataset.optIdx);
+          renderQuizQuestion();
+          renderQuizPalette();
+        });
+      });
+
+      // Prev / Next state
+      document.getElementById("prevQuestionBtn").disabled = idx === 0;
+      document.getElementById("nextQuestionBtn").classList.toggle("hidden", idx === total - 1);
+    }
+
+    function renderQuizPalette() {
+      const total = quizState.questions.length;
+      const answeredCount = Object.keys(quizState.userAnswers).length;
+      document.getElementById("quizAnsweredSummary").textContent = `${answeredCount} / ${total} answered`;
+
+      const grid = document.getElementById("quizPaletteGrid");
+      grid.innerHTML = quizState.questions.map((_, i) => {
+        const isCurrent = i === quizState.currentIndex;
+        const isAnswered = quizState.userAnswers[i] !== undefined;
+        const isFlagged = Boolean(quizState.flagged[i]);
+
+        let cls = "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700";
+        if (isAnswered) cls = "bg-emerald-500 text-white border-emerald-600";
+        if (isFlagged) cls = "bg-amber-400 text-ateneo-950 border-amber-500";
+        if (isCurrent) cls += " ring-2 ring-ateneo-800 dark:ring-blue-400 font-extrabold";
+
+        return `<button type="button" data-jump-idx="${i}" class="palette-jump-btn h-8 rounded-lg border text-xs font-bold transition ${cls}">${i + 1}</button>`;
+      }).join("");
+
+      grid.querySelectorAll(".palette-jump-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          quizState.currentIndex = Number(btn.dataset.jumpIdx);
+          renderQuizQuestion();
+          renderQuizPalette();
+        });
+      });
+    }
+
+    function finishAndGradeQuiz() {
+      clearInterval(quizState.intervalId);
+      quizState.intervalId = null;
+
+      const cfg = QUIZ_MODES[quizState.modeKey];
+      const total = quizState.questions.length;
+      let correctCount = 0;
+      let unansweredCount = 0;
+      const subtopicStats = {};
+      const missedTopics = new Set();
+
+      quizState.questions.forEach((q, idx) => {
+        const subKey = `${q.section}: ${q.subtopic.split("•").pop().trim()}`;
+        if (!subtopicStats[subKey]) subtopicStats[subKey] = { correct: 0, total: 0 };
+        subtopicStats[subKey].total += 1;
+
+        const chosen = quizState.userAnswers[idx];
+        if (chosen === undefined) {
+          unansweredCount += 1;
+          missedTopics.add(`${q.section} (${q.subtopic})`);
+        } else if (chosen === q.shuffledCorrectIndex) {
+          correctCount += 1;
+          subtopicStats[subKey].correct += 1;
+        } else {
+          missedTopics.add(`${q.section} (${q.subtopic})`);
+        }
+      });
+
+      const pct = Math.round((correctCount / total) * 100);
+      const timeUsed = Math.max(1, quizState.elapsedSec);
+      const actualPace = Math.round(timeUsed / total);
+
+      quizState.lastReport = {
+        modeTitle: cfg.title,
+        correctCount,
+        total,
+        pct,
+        actualPace,
+        targetPace: cfg.targetPaceSec,
+        timeUsed,
+        unansweredCount,
+        subtopicStats,
+        missedTopics: Array.from(missedTopics)
+      };
+
+      const nowStr = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      saveQuizHistory({
+        title: cfg.title.replace(/^Mode [A-D]: /, ""),
+        score: correctCount,
+        total,
+        pct,
+        pace: actualPace,
+        dateStr: nowStr
+      });
+
+      renderQuizResults("all");
+    }
+
+    function renderQuizResults(filterMode = "all") {
+      const rep = quizState.lastReport;
+      if (!rep) return;
+
+      document.getElementById("quizActiveScreen").classList.add("hidden");
+      document.getElementById("quizResultsScreen").classList.remove("hidden");
+
+      document.getElementById("resModeHeading").textContent = `${rep.modeTitle} — Diagnostic Report`;
+      document.getElementById("resScoreValue").textContent = `${rep.correctCount} / ${rep.total}`;
+      document.getElementById("resAccuracyBadge").textContent = `${rep.pct}% Accuracy`;
+
+      document.getElementById("resActualPace").textContent = `${rep.actualPace}s / q`;
+      const paceEl = document.getElementById("resPaceVerdict");
+      if (rep.actualPace <= rep.targetPace) {
+        paceEl.textContent = `On Pace! (Target ≤ ${rep.targetPace}s/q)`;
+        paceEl.className = "text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1";
+      } else {
+        paceEl.textContent = `Too Slow (Target ≤ ${rep.targetPace}s/q — apply 90s skip rule)`;
+        paceEl.className = "text-xs font-bold text-rose-600 dark:text-rose-400 mt-1";
+      }
+
+      document.getElementById("resTotalTime").textContent = formatClock(rep.timeUsed);
+      document.getElementById("resUnansweredCount").textContent = rep.unansweredCount;
+
+      // Subtopic bars
+      const subContainer = document.getElementById("resSubtopicBreakdown");
+      subContainer.innerHTML = Object.entries(rep.subtopicStats).map(([name, st]) => {
+        const subPct = Math.round((st.correct / st.total) * 100);
+        const barCol = subPct >= 75 ? "bg-emerald-500" : subPct >= 50 ? "bg-amber-400" : "bg-rose-500";
+        return `
+          <div class="rounded-xl p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-800 dark:text-slate-200 truncate pr-2">${name}</span>
+              <span class="text-slate-600 dark:text-slate-400 shrink-0">${st.correct}/${st.total} (${subPct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="${barCol} h-full rounded-full" style="width: ${subPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Explanations list
+      const letters = ["A", "B", "C", "D"];
+      const expContainer = document.getElementById("resExplanationsList");
+
+      const itemsToRender = quizState.questions
+        .map((q, idx) => ({ q, idx, chosen: quizState.userAnswers[idx] }))
+        .filter(entry => {
+          if (filterMode === "missed") {
+            return entry.chosen === undefined || entry.chosen !== entry.q.shuffledCorrectIndex;
+          }
+          return true;
+        });
+
+      if (itemsToRender.length === 0) {
+        expContainer.innerHTML = `
+          <div class="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-6 text-center">
+            <p class="text-sm font-extrabold text-emerald-800 dark:text-emerald-300">Flawless Run! Zero missed or blank questions.</p>
+          </div>
+        `;
+        return;
+      }
+
+      expContainer.innerHTML = itemsToRender.map(({ q, idx, chosen }) => {
+        const isCorrect = chosen === q.shuffledCorrectIndex;
+        const isBlank = chosen === undefined;
+
+        const badge = isCorrect
+          ? `<span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-xs font-extrabold">Correct</span>`
+          : isBlank
+          ? `<span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-xs font-extrabold">Left Blank</span>`
+          : `<span class="px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 text-xs font-extrabold">Missed</span>`;
+
+        const correctLetter = letters[q.shuffledCorrectIndex];
+        const chosenLetter = isBlank ? "None" : letters[chosen];
+
+        const correctText = q.shuffledSvgOptions
+          ? `Choice ${correctLetter}`
+          : `${correctLetter}. ${q.shuffledOptions[q.shuffledCorrectIndex]}`;
+        const chosenText = isBlank
+          ? "No answer selected"
+          : q.shuffledSvgOptions
+          ? `Choice ${chosenLetter}`
+          : `${chosenLetter}. ${q.shuffledOptions[chosen]}`;
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border ${
+            isCorrect ? "border-emerald-200 dark:border-emerald-900/60" : "border-rose-200 dark:border-rose-900/60"
+          } space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-900 dark:text-white">Item #${idx + 1}</span>
+                <span class="text-xs text-slate-500">${q.section} • ${q.subtopic}</span>
+              </div>
+              ${badge}
+            </div>
+
+            <div class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">
+              ${q.prompt}
+            </div>
+
+            ${q.svgPrompt ? `<div class="svg-prompt-box p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-x-auto">${q.svgPrompt}</div>` : ""}
+
+            ${
+              q.shuffledSvgOptions
+                ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    ${q.shuffledSvgOptions.map((svgStr, oIdx) => {
+                      const ring = oIdx === q.shuffledCorrectIndex
+                        ? "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40"
+                        : oIdx === chosen
+                        ? "border-rose-500 bg-rose-50/70 dark:bg-rose-950/40"
+                        : "border-slate-200 dark:border-slate-800 opacity-70";
+                      return `<div class="p-2 rounded-xl border-2 text-center ${ring}">
+                        <div class="text-[11px] font-bold mb-1">${letters[oIdx]} ${oIdx === q.shuffledCorrectIndex ? "✓" : oIdx === chosen ? "✗" : ""}</div>
+                        ${svgStr}
+                      </div>`;
+                    }).join("")}
+                  </div>`
+                : ""
+            }
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <span class="text-slate-400 block mb-0.5">Your Answer:</span>
+                <strong class="${isCorrect ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${chosenText}</strong>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60">
+                <span class="text-emerald-700/80 dark:text-emerald-400/80 block mb-0.5">Correct Answer:</span>
+                <strong class="text-emerald-800 dark:text-emerald-300">${correctText}</strong>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-blue-50/60 dark:bg-slate-950 border border-blue-200/70 dark:border-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              ${q.explanation}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // 10. INITIALIZATION & EVENT WIRING
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      applyDarkMode(state.darkMode);
+      setSession(state.session);
+      updateOverallProgress();
+      renderFilters();
+      renderSchedule();
+      renderExamChecklist();
+      updateTimerUI();
+      updateSpeedStats();
+
+      // Start 1-second live exam countdown
+      setInterval(updateCountdown, 1000);
+
+      // Session selector buttons
+      document.getElementById("sessionMorningBtn").addEventListener("click", () => setSession("morning"));
+      document.getElementById("sessionAfternoonBtn").addEventListener("click", () => setSession("afternoon"));
+
+      // Dark mode toggle
+      document.getElementById("darkModeToggle").addEventListener("click", () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        applyDarkMode(state.darkMode);
+      });
+
+      // Tab navigation
+      document.getElementById("tabScheduleBtn").addEventListener("click", () => switchMainTab("schedule"));
+      document.getElementById("tabQuizBtn").addEventListener("click", () => switchMainTab("quiz"));
+      document.getElementById("tabGuideBtn").addEventListener("click", () => switchMainTab("guide"));
+      document.getElementById("openGuideBtn").addEventListener("click", () => switchMainTab("guide"));
+
+      // Quiz Simulator Wiring
+      document.getElementById("quizStrictTimerBtn").addEventListener("click", () => {
+        quizState.strictTimer = true;
+        document.getElementById("quizStrictTimerBtn").className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-ateneo-800 text-white shadow-sm transition";
+        document.getElementById("quizUntimedBtn").className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition";
+      });
+
+      document.getElementById("quizUntimedBtn").addEventListener("click", () => {
+        quizState.strictTimer = false;
+        document.getElementById("quizUntimedBtn").className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-ateneo-800 text-white shadow-sm transition";
+        document.getElementById("quizStrictTimerBtn").className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition";
+      });
+
+      document.querySelectorAll(".start-quiz-btn").forEach(btn => {
+        btn.addEventListener("click", () => startQuizSession(btn.dataset.quizMode));
+      });
+
+      document.getElementById("prevQuestionBtn").addEventListener("click", () => {
+        if (quizState.currentIndex > 0) {
+          quizState.currentIndex -= 1;
+          renderQuizQuestion();
+          renderQuizPalette();
+        }
+      });
+
+      document.getElementById("nextQuestionBtn").addEventListener("click", () => {
+        if (quizState.currentIndex < quizState.questions.length - 1) {
+          quizState.currentIndex += 1;
+          renderQuizQuestion();
+          renderQuizPalette();
+        }
+      });
+
+      document.getElementById("flagQuestionBtn").addEventListener("click", () => {
+        const idx = quizState.currentIndex;
+        quizState.flagged[idx] = !quizState.flagged[idx];
+        renderQuizQuestion();
+        renderQuizPalette();
+      });
+
+      document.getElementById("submitQuizBtn").addEventListener("click", finishAndGradeQuiz);
+
+      document.getElementById("quitQuizBtn").addEventListener("click", () => {
+        clearInterval(quizState.intervalId);
+        quizState.intervalId = null;
+        document.getElementById("quizActiveScreen").classList.add("hidden");
+        document.getElementById("quizLobby").classList.remove("hidden");
+        renderQuizHistory();
+      });
+
+      document.getElementById("backToQuizLobbyBtn").addEventListener("click", () => {
+        document.getElementById("quizResultsScreen").classList.add("hidden");
+        document.getElementById("quizLobby").classList.remove("hidden");
+        renderQuizHistory();
+      });
+
+      document.getElementById("reviewFilterAllBtn").addEventListener("click", () => {
+        document.getElementById("reviewFilterAllBtn").className = "px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-ateneo-800 dark:text-white shadow-sm";
+        document.getElementById("reviewFilterMissedBtn").className = "px-3 py-1 rounded-lg text-slate-600 dark:text-slate-400";
+        renderQuizResults("all");
+      });
+
+      document.getElementById("reviewFilterMissedBtn").addEventListener("click", () => {
+        document.getElementById("reviewFilterMissedBtn").className = "px-3 py-1 rounded-lg bg-white dark:bg-slate-800 text-ateneo-800 dark:text-white shadow-sm";
+        document.getElementById("reviewFilterAllBtn").className = "px-3 py-1 rounded-lg text-slate-600 dark:text-slate-400";
+        renderQuizResults("missed");
+      });
+
+      document.getElementById("sendMissedToNotesBtn").addEventListener("click", () => {
+        const rep = quizState.lastReport;
+        if (!rep) return;
+        // Find the first uncompleted study day (or Day 1 Dec 12) to append the diagnostic error log
+        const targetDay = STUDY_PLAN.find(d => !state.completedIds.includes(d.id)) || STUDY_PLAN[0];
+        const summaryLine = rep.missedTopics.length > 0
+          ? `[${rep.modeTitle}: ${rep.correctCount}/${rep.total} (${rep.pct}%), ${rep.actualPace}s/q] Drill missed topics: ${rep.missedTopics.join("; ")}.`
+          : `[${rep.modeTitle}: ${rep.correctCount}/${rep.total} (100%), ${rep.actualPace}s/q] Perfect accuracy!`;
+
+        const existing = state.notes[targetDay.id] || "";
+        state.notes[targetDay.id] = existing ? `${existing}\n${summaryLine}` : summaryLine;
+        state.expandedNotes[targetDay.id] = true;
+        saveState();
+        renderSchedule();
+        showToast(`Logged results into ${targetDay.date} (${targetDay.focus}) Error Log!`, "success");
+      });
+
+      document.getElementById("clearQuizHistoryBtn").addEventListener("click", () => {
+        localStorage.removeItem(QUIZ_HISTORY_KEY);
+        renderQuizHistory();
+        showToast("Quiz history cleared.", "info");
+      });
+
+      // Search input
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        renderSchedule();
+      });
+
+      // Expand/Collapse all notes
+      document.getElementById("toggleAllNotesBtn").addEventListener("click", (e) => {
+        allNotesExpanded = !allNotesExpanded;
+        STUDY_PLAN.forEach(item => {
+          state.expandedNotes[item.id] = allNotesExpanded;
+        });
+        e.target.textContent = allNotesExpanded ? "Collapse All Notes" : "Expand All Notes";
+        saveState();
+        renderSchedule();
+      });
+
+      // Timer controls
+      document.getElementById("timerStartPauseBtn").addEventListener("click", () => {
+        if (isTimerRunning) pauseTimer();
+        else startTimer();
+      });
+      document.getElementById("timerResetBtn").addEventListener("click", resetTimer);
+
+      document.getElementById("modeCountdownBtn").addEventListener("click", () => {
+        pauseTimer();
+        timerMode = "countdown";
+        document.getElementById("modeCountdownBtn").className = "px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-ateneo-800 dark:text-white shadow-sm";
+        document.getElementById("modeStopwatchBtn").className = "px-2 py-1 rounded-md text-slate-500 dark:text-slate-400";
+        updateTimerUI();
+      });
+
+      document.getElementById("modeStopwatchBtn").addEventListener("click", () => {
+        pauseTimer();
+        timerMode = "stopwatch";
+        document.getElementById("modeStopwatchBtn").className = "px-2 py-1 rounded-md bg-white dark:bg-slate-700 text-ateneo-800 dark:text-white shadow-sm";
+        document.getElementById("modeCountdownBtn").className = "px-2 py-1 rounded-md text-slate-500 dark:text-slate-400";
+        document.getElementById("activeTimerLabel").textContent = "Open Stopwatch";
+        updateTimerUI();
+      });
+
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setTimerPreset(Number(btn.dataset.seconds), btn.dataset.label, false);
+        });
+      });
+
+      document.getElementById("setCustomTimerBtn").addEventListener("click", () => {
+        const mins = parseInt(document.getElementById("customMinutesInput").value, 10);
+        if (!isNaN(mins) && mins >= 1 && mins <= 180) {
+          setTimerPreset(mins * 60, `Custom ${mins}m Drill`, false);
+        } else {
+          showToast("Enter a valid duration between 1 and 180 minutes.", "amber");
+        }
+      });
+
+      document.getElementById("soundToggleBtn").addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        document.getElementById("soundStatusLabel").textContent = soundEnabled ? "Chime: ON" : "Chime: OFF";
+      });
+
+      // Item speed tracker
+      document.getElementById("logItemBtn").addEventListener("click", () => {
+        itemsSolved += 1;
+        if (!isTimerRunning) {
+          startTimer();
+        }
+        updateSpeedStats();
+      });
+
+      document.getElementById("resetItemsBtn").addEventListener("click", () => {
+        itemsSolved = 0;
+        activeDrillSeconds = 0;
+        updateSpeedStats();
+      });
+
+      // Export Modal wiring
+      const exportModal = document.getElementById("exportModal");
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        exportModal.classList.remove("hidden");
+        exportModal.classList.add("flex");
+      });
+      document.getElementById("closeExportModalBtn").addEventListener("click", () => {
+        exportModal.classList.add("hidden");
+        exportModal.classList.remove("flex");
+      });
+
+      document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          examDate: "2027-01-09",
+          session: state.session,
+          completedDays: state.completedIds,
+          notes: state.notes,
+          checklist: state.checklist
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "ashape_28day_planner_backup.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Backup JSON downloaded!", "success");
+      });
+
+      document.getElementById("copySummaryBtn").addEventListener("click", () => {
+        const completedCount = STUDY_PLAN.filter(d => d.category !== "exam" && state.completedIds.includes(d.id)).length;
+        const lines = [
+          `A-SHAPE 28-Day Study Progress (${completedCount}/28 days completed)`,
+          `Target Exam: Saturday, Jan 9, 2027 (${state.session === "morning" ? "7:30 AM Morning" : "1:00 PM Afternoon"} Session)`,
+          "----------------------------------------",
+          ...STUDY_PLAN.map(d => {
+            const mark = state.completedIds.includes(d.id) ? "[x]" : "[ ]";
+            const note = state.notes[d.id] ? ` | Note: ${state.notes[d.id]}` : "";
+            return `${mark} ${d.date} (${d.day}) - ${d.focus}: ${d.task}${note}`;
+          })
+        ].join("\n");
+
+        const tempArea = document.createElement("textarea");
+        tempArea.value = lines;
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempArea);
+        showToast("Full schedule & progress copied to clipboard!", "success");
+      });
+
+      document.getElementById("printScheduleBtn").addEventListener("click", () => {
+        exportModal.classList.add("hidden");
+        exportModal.classList.remove("flex");
+        switchMainTab("schedule");
+        window.print();
+      });
+
+      // Reset Confirmation Modal wiring
+      const resetModal = document.getElementById("resetModal");
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        resetModal.classList.remove("hidden");
+        resetModal.classList.add("flex");
+      });
+      document.getElementById("cancelResetBtn").addEventListener("click", () => {
+        resetModal.classList.add("hidden");
+        resetModal.classList.remove("flex");
+      });
+      document.getElementById("confirmResetBtn").addEventListener("click", () => {
+        state.completedIds = [];
+        state.notes = {};
+        state.expandedNotes = {};
+        state.checklist = [];
+        saveState();
+        updateOverallProgress();
+        renderFilters();
+        renderSchedule();
+        renderExamChecklist();
+        resetModal.classList.add("hidden");
+        resetModal.classList.remove("flex");
+        showToast("All progress has been reset.", "info");
+      });
+    });
+  </script>
+</body>
+</html>
